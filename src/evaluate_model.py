@@ -103,7 +103,7 @@ def save_plots(
     top_model_label: str,
 ) -> None:
     """Save comparison bar charts, ROC curves, confusion matrices, and threshold curves."""
-    sns.set_theme(style="whitegrid")
+    sns.set_theme(style="whitegrid", font_scale=1.15)
 
     # 1. Grouped metric comparison chart (baseline_9 vs extended_15)
     melted = summary_df.melt(
@@ -127,7 +127,7 @@ def save_plots(
     for ax in g.axes.flat:
         ax.tick_params(axis="x", rotation=15)
     g.fig.suptitle("Held-Out Test Performance: Baseline (9) vs Extended (15)", y=1.03)
-    g.savefig(FIGURES_DIR / "model_comparison_metrics.png", dpi=150, bbox_inches="tight")
+    g.savefig(FIGURES_DIR / "model_comparison_metrics.png", dpi=220, bbox_inches="tight")
     plt.close(g.fig)
 
     # 2. ROC Curves comparison (side-by-side)
@@ -142,9 +142,9 @@ def save_plots(
         ax.set_title(f"ROC Curves — {title}")
         ax.set_xlabel("False Positive Rate")
         ax.set_ylabel("True Positive Rate (Recall)")
-        ax.legend(loc="lower right", fontsize=9)
+        ax.legend(loc="lower right", fontsize=10.5)
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "roc_curves_comparison.png", dpi=150)
+    fig.savefig(FIGURES_DIR / "roc_curves_comparison.png", dpi=220)
     plt.close(fig)
 
     # 3. Confusion matrices (one 2x2 grid per feature set)
@@ -155,12 +155,12 @@ def save_plots(
                 confusion_matrix=d["cm"],
                 display_labels=["Legitimate (0)", "Phishing (1)"],
             )
-            disp.plot(ax=ax, cmap="Blues", colorbar=False, values_format="d")
-            ax.set_title(model_name)
+            disp.plot(ax=ax, cmap="Blues", colorbar=False, values_format="d", text_kw={"fontsize": 13, "fontweight": "bold"})
+            ax.set_title(model_name, fontsize=13)
             ax.grid(False)
-        fig.suptitle(f"Confusion Matrices on Held-Out Test Set ({suite_name})", fontsize=13)
+        fig.suptitle(f"Confusion Matrices on Held-Out Test Set ({suite_name})", fontsize=15)
         fig.tight_layout()
-        fig.savefig(FIGURES_DIR / f"confusion_matrices_{suite_name}.png", dpi=150)
+        fig.savefig(FIGURES_DIR / f"confusion_matrices_{suite_name}.png", dpi=220)
         plt.close(fig)
 
     # 4. Threshold trade-off plot for top extended model
@@ -175,7 +175,7 @@ def save_plots(
     ax.set_ylim(0.5, 1.0)
     ax.legend()
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "threshold_tradeoff.png", dpi=150)
+    fig.savefig(FIGURES_DIR / "threshold_tradeoff.png", dpi=220)
     plt.close(fig)
 
 

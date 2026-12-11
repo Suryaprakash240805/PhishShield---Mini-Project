@@ -183,21 +183,22 @@ def generate_global_shap_plots(sample_size: int = 300) -> pd.DataFrame:
         .reset_index(drop=True)
     )
 
-    fig, ax = plt.subplots(figsize=(9, 6))
+    fig, ax = plt.subplots(figsize=(10, 6.2))
     ordered_df = importance_df.iloc[::-1]
     ax.barh(ordered_df["feature"], ordered_df["mean_abs_shap"], color="#1e88e5")
-    ax.set_title(f"Global Feature Importance ({explainer_name}, {len(sample_df)} Test URLs)")
-    ax.set_xlabel("Mean |SHAP Value| (Average Impact on Phishing Probability)")
+    ax.set_title(f"Global Feature Importance ({explainer_name}, {len(sample_df)} Test URLs)", fontsize=14)
+    ax.set_xlabel("Mean |SHAP Value| (Average Impact on Phishing Probability)", fontsize=12)
+    ax.tick_params(labelsize=11)
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "shap_global_bar.png", dpi=150)
+    fig.savefig(FIGURES_DIR / "shap_global_bar.png", dpi=220)
     plt.close(fig)
 
     # 2. Global SHAP beeswarm summary plot
-    plt.figure(figsize=(9, 6))
+    plt.figure(figsize=(10, 6.2))
     shap.summary_plot(sv_pos, X_sample, show=False)
-    plt.title(f"SHAP Summary Plot ({explainer_name})")
+    plt.title(f"SHAP Summary Plot ({explainer_name})", fontsize=14)
     plt.tight_layout()
-    plt.savefig(FIGURES_DIR / "shap_global_summary.png", dpi=150, bbox_inches="tight")
+    plt.savefig(FIGURES_DIR / "shap_global_summary.png", dpi=220, bbox_inches="tight")
     plt.close()
 
     # 3. Single-URL SHAP waterfall plot for a suspicious example
@@ -213,11 +214,11 @@ def generate_global_shap_plots(sample_size: int = 300) -> pd.DataFrame:
         data=np.array([single_exp["prediction"]["features"][f] for f in feature_order]),
         feature_names=feature_order,
     )
-    plt.figure(figsize=(9, 5))
+    plt.figure(figsize=(10, 5.8))
     shap.plots.waterfall(exp_obj, max_display=10, show=False)
-    plt.title("Per-URL SHAP Explanation (Sample Suspicious URL)")
+    plt.title("Per-URL SHAP Explanation (Sample Suspicious URL)", fontsize=14)
     plt.tight_layout()
-    plt.savefig(FIGURES_DIR / "shap_sample_url.png", dpi=150, bbox_inches="tight")
+    plt.savefig(FIGURES_DIR / "shap_sample_url.png", dpi=220, bbox_inches="tight")
     plt.close()
 
     print(f"Explainer used: {explainer_name} (SHAP v{shap.__version__})")

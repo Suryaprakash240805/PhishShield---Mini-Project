@@ -169,19 +169,21 @@ def inject_cyber_css() -> None:
         html, body {
             background-color: #000000 !important;
             color: #ffffff;
-            font-family: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif !important;
+            font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif !important;
+            font-variant-numeric: lining-nums tabular-nums !important;
         }
         .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"], [data-testid="stMain"] {
             background: transparent !important;
             color: #ffffff;
             position: relative;
             z-index: 1;
-            font-family: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif !important;
+            font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif !important;
+            font-variant-numeric: lining-nums tabular-nums !important;
         }
-        .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp p, .stApp span,
-        .stApp label, .stApp input, .stApp button, .stApp li,
-        [data-testid="stMetricValue"], [data-testid="stMetricLabel"] {
-            font-family: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif !important;
+        .stApp *, [data-testid="stMetricValue"], [data-testid="stMetricValue"] *,
+        [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * {
+            font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif !important;
+            font-variant-numeric: lining-nums tabular-nums !important;
         }
         iframe[title*="velaris_bg"] {
             height: 0 !important;
@@ -359,19 +361,19 @@ def build_shap_chart_data_uri(contributions: list[dict[str, Any]], top_n: int = 
     values = [item["shap_value"] for item in top_items]
     colors = ["#dc2626" if v > 0 else "#16a34a" for v in values]
 
-    fig, ax = plt.subplots(figsize=(8, 4.5))
+    fig, ax = plt.subplots(figsize=(9.5, 5.4))
     fig.patch.set_facecolor("#ffffff")
     ax.set_facecolor("#ffffff")
     ax.barh(labels, values, color=colors)
     ax.axvline(0.0, color="#64748b", linewidth=1)
-    ax.set_title("Per-URL Feature Impact (SHAP Values)", color="#0f172a")
-    ax.set_xlabel("SHAP Contribution (+ Increases Phishing Risk, - Decreases Risk)", color="#334155")
-    ax.tick_params(colors="#0f172a")
+    ax.set_title("Per-URL Feature Impact (SHAP Values)", color="#0f172a", fontsize=14, fontweight="bold")
+    ax.set_xlabel("SHAP Contribution (+ Increases Phishing Risk, - Decreases Risk)", color="#334155", fontsize=11.5)
+    ax.tick_params(colors="#0f172a", labelsize=11)
     for spine in ax.spines.values():
         spine.set_color("#cbd5e1")
     fig.tight_layout()
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=150)
+    fig.savefig(buf, format="png", dpi=220)
     plt.close(fig)
     encoded = base64.b64encode(buf.getvalue()).decode("ascii")
     return f"data:image/png;base64,{encoded}"
@@ -392,7 +394,8 @@ def build_opening_html() -> str:
     height: 100%;
     background: transparent;
     overflow: hidden;
-    font-family: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif;
+    font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
     color: #e2e8f0;
   }
   .stage {
@@ -714,7 +717,7 @@ def build_opening_html() -> str:
 
     let fontSizePx = Math.min(WARP_PROPS.fontSize, Math.max(64, width * 0.17));
     let letterSpacing = fontSizePx * WARP_PROPS.letterSpacing;
-    const fontFamily = '"Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif';
+    const fontFamily = '"Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif';
     const applyFont = () => { ctx.font = `${WARP_PROPS.fontWeight} ${fontSizePx}px ${fontFamily}`; };
     applyFont();
 
@@ -1050,7 +1053,8 @@ def build_scroll_float_html(title: str, subtitle: str = "") -> str:
     padding: 0;
     background: transparent;
     overflow: hidden;
-    font-family: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif;
+    font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
     color: #ffffff;
   }}
   .sf-wrap {{
@@ -1062,11 +1066,11 @@ def build_scroll_float_html(title: str, subtitle: str = "") -> str:
   }}
   .scroll-float-text {{
     display: inline-block;
-    font-family: "Didot", "Bodoni MT", "Bodoni 72", "Bodoni Moda", "Times New Roman", serif;
+    font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: clamp(2.0rem, 4.0vw, 3.2rem);
     font-weight: 700;
     line-height: 1.2;
-    letter-spacing: 0.01em;
+    letter-spacing: -0.02em;
     color: #ffffff;
   }}
   .scroll-float-word {{
@@ -1200,7 +1204,8 @@ def build_brand_shiny_html() -> str:
     padding: 0;
     background: transparent;
     overflow: hidden;
-    font-family: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif;
+    font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
   }
   .brand-wrap {
     display: flex;
@@ -1508,34 +1513,57 @@ def build_depth_carousel_html(items: list[dict[str, str]]) -> str:
     background: transparent;
     color: #ffffff;
     overflow: hidden;
-    font-family: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif;
+    font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
   }}
 
   .dc-shell {{
     position: relative;
     width: 100%;
-    height: 500px;
+    height: 640px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
   }}
 
-  .dc-caption {{
+  .dc-caption-row {{
     position: absolute;
-    top: 10px;
+    top: 8px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 3000;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }}
+
+  .dc-caption {{
     padding: 6px 14px;
     border-radius: 999px;
-    background: rgba(18, 20, 26, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(18, 20, 26, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     color: #f5f5f5;
     font-size: 13px;
     font-weight: 500;
     white-space: nowrap;
     pointer-events: none;
+  }}
+
+  .dc-expand {{
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 160ms ease;
+  }}
+  .dc-expand:hover {{
+    background: rgba(255, 255, 255, 0.24);
   }}
 
   .depth-carousel {{
@@ -1571,8 +1599,8 @@ def build_depth_carousel_html(items: list[dict[str, str]]) -> str:
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 620px;
-    height: 380px;
+    width: 880px;
+    height: 520px;
     border-radius: 18px;
     transform-origin: center center;
     overflow: hidden;
@@ -1584,7 +1612,7 @@ def build_depth_carousel_html(items: list[dict[str, str]]) -> str:
     will-change: transform, opacity, filter;
     cursor: pointer;
     transform: translate(-50%, -50%);
-    padding: 10px;
+    padding: 12px;
     box-sizing: border-box;
   }}
 
@@ -1663,7 +1691,10 @@ def build_depth_carousel_html(items: list[dict[str, str]]) -> str:
 </head>
 <body>
 <div class="dc-shell">
-  <div class="dc-caption" id="dcCaption"></div>
+  <div class="dc-caption-row">
+    <div class="dc-caption" id="dcCaption"></div>
+    <button type="button" class="dc-expand" id="dcExpand" title="Open full-screen view">Expand</button>
+  </div>
   <div class="depth-carousel" id="dcRoot" role="group" aria-roledescription="carousel" aria-label="Evaluation charts carousel" tabindex="0">
     <div class="depth-carousel__stage" id="dcStage"></div>
     <button type="button" class="depth-carousel__arrow depth-carousel__arrow--prev" id="dcPrev" aria-label="Previous slide">
@@ -1685,10 +1716,10 @@ def build_depth_carousel_html(items: list[dict[str, str]]) -> str:
   const data = {items_json};
   const count = data.length;
   const CFG = {{
-    cardWidth: 620,
-    cardHeight: 380,
+    cardWidth: 880,
+    cardHeight: 520,
     depth: 220,
-    spread: 90,
+    spread: 95,
     tilt: 22,
     tiltDirection: "right",
     visibleCards: 4,
@@ -1739,7 +1770,8 @@ def build_depth_carousel_html(items: list[dict[str, str]]) -> str:
     card.appendChild(tint);
     card.addEventListener("click", () => {{
       if (drag && drag.moved) return;
-      setFocus(i, true);
+      if (i === focusIdx) openLightbox(item);
+      else setFocus(i, true);
     }});
 
     stage.appendChild(card);
@@ -1909,10 +1941,101 @@ def build_depth_carousel_html(items: list[dict[str, str]]) -> str:
   root.addEventListener("pointerup", endDrag);
   root.addEventListener("pointercancel", endDrag);
 
+  function openLightbox(item) {{
+    if (!item) return;
+    let doc = document;
+    try {{
+      if (window.parent?.document?.body) doc = window.parent.document;
+    }} catch (_) {{
+      doc = document;
+    }}
+    const existing = doc.getElementById("phishshield-chart-lightbox");
+    if (existing) existing.remove();
+
+    const overlay = doc.createElement("div");
+    overlay.id = "phishshield-chart-lightbox";
+    Object.assign(overlay.style, {{
+      position: "fixed",
+      inset: "0",
+      zIndex: "999999",
+      background: "rgba(0, 0, 0, 0.92)",
+      backdropFilter: "blur(8px)",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: "24px",
+      boxSizing: "border-box"
+    }});
+
+    const bar = doc.createElement("div");
+    Object.assign(bar.style, {{
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      width: "min(94vw, 1280px)",
+      marginBottom: "12px",
+      color: "#f5f5f5",
+      fontFamily: '"Segoe UI Variable", "Segoe UI", sans-serif',
+      fontSize: "15px",
+      fontWeight: "600"
+    }});
+    const titleSpan = doc.createElement("span");
+    titleSpan.textContent = item.alt || "Chart Preview";
+
+    const closeBtn = doc.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.textContent = "Close";
+    Object.assign(closeBtn.style, {{
+      padding: "6px 14px",
+      borderRadius: "999px",
+      border: "1px solid rgba(255,255,255,0.25)",
+      background: "#27272a",
+      color: "#ffffff",
+      cursor: "pointer",
+      fontSize: "13px",
+      fontWeight: "600"
+    }});
+
+    const img = doc.createElement("img");
+    img.src = item.image;
+    img.alt = item.alt || "";
+    Object.assign(img.style, {{
+      maxWidth: "94vw",
+      maxHeight: "84vh",
+      objectFit: "contain",
+      background: "#ffffff",
+      borderRadius: "14px",
+      padding: "12px",
+      boxShadow: "0 24px 64px rgba(0, 0, 0, 0.8)"
+    }});
+
+    const cleanup = () => {{
+      doc.removeEventListener("keydown", onEsc);
+      overlay.remove();
+    }};
+    const onEsc = e => {{
+      if (e.key === "Escape") cleanup();
+    }};
+    closeBtn.addEventListener("click", cleanup);
+    overlay.addEventListener("click", e => {{
+      if (e.target === overlay) cleanup();
+    }});
+    doc.addEventListener("keydown", onEsc);
+
+    bar.appendChild(titleSpan);
+    bar.appendChild(closeBtn);
+    overlay.appendChild(bar);
+    overlay.appendChild(img);
+    doc.body.appendChild(overlay);
+  }}
+
+  document.getElementById("dcExpand")?.addEventListener("click", () => openLightbox(data[focusIdx]));
+
   if (typeof ResizeObserver !== "undefined") {{
     new ResizeObserver(entries => {{
       const w = entries[0].contentRect.width;
-      const needed = CFG.cardWidth + Math.abs(CFG.spread) * 2 + 120;
+      const needed = CFG.cardWidth + 140;
       scale = clamp(w / needed, 0.4, 1);
       layout(pos);
     }}).observe(root);
@@ -1995,8 +2118,8 @@ def page_model_performance(metrics: dict[str, Any]) -> None:
             )
 
     if carousel_items:
-        st.caption("Drag, scroll, use arrow keys, or click side cards/controls to cycle through evaluation charts.")
-        components.html(build_depth_carousel_html(carousel_items), height=510)
+        st.caption("Drag, scroll, use arrow keys, click side cards to switch, or click the active card / Expand for full-screen view.")
+        components.html(build_depth_carousel_html(carousel_items), height=650)
 
 
 def page_explainability(explainer_name: str) -> None:
@@ -2038,8 +2161,8 @@ def page_explainability(explainer_name: str) -> None:
 
     if carousel_items:
         st.subheader("SHAP Explainability Charts")
-        st.caption("Drag, scroll, use arrow keys, or click side cards/controls to cycle through SHAP plots.")
-        components.html(build_depth_carousel_html(carousel_items), height=510)
+        st.caption("Drag, scroll, use arrow keys, click side cards to switch, or click the active card / Expand for full-screen view.")
+        components.html(build_depth_carousel_html(carousel_items), height=650)
 
     st.divider()
     st.subheader("Latest Scanned URL Breakdown")
