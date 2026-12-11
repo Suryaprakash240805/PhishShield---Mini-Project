@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    color: #ffffff;
+    overflow: hidden;
+    font-family: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif;
+  }
+
+  .flowing-menu {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    height: 600px;
+    overflow: hidden;
+    background-color: transparent;
+    color: #ffffff;
+    --flowing-menu-border: rgba(255, 255, 255, 0.14);
+  }
+
+  .flowing-menu__list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .flowing-menu__item {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 56px;
+    overflow: hidden;
+    container-type: size;
+  }
+
+  .flowing-menu__divider {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: var(--flowing-menu-border, rgba(255, 255, 255, 0.14));
+    transform-origin: left center;
+    pointer-events: none;
+  }
+
+  .flowing-menu__link {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    height: 100%;
+    padding: 0 clamp(16px, 4cqw, 40px);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+    text-decoration: none;
+    outline: none;
+    cursor: pointer;
+    transition: opacity 0.45s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .flowing-menu__link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
+
+  .flowing-menu__index {
+    justify-self: start;
+    min-width: 1.6em;
+  }
+
+  .flowing-menu__label {
+    display: flex;
+    align-items: center;
+    gap: 0.28em;
+    justify-self: center;
+    overflow: hidden;
+    padding: 0.06em 0;
+    font-size: clamp(18px, 38cqh, 96px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+
+  .flowing-menu__label-text {
+    display: block;
+  }
+
+  .flowing-menu__dot {
+    display: block;
+    width: 0.2em;
+    height: 0.2em;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .flowing-menu__end {
+    display: flex;
+    align-items: center;
+    justify-self: end;
+    gap: 14px;
+  }
+
+  .flowing-menu__band {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    clip-path: inset(50% 0 50% 0);
+    background-color: #ffffff;
+    color: #000000;
+  }
+
+  .flowing-menu__track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .flowing-menu__part {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 100%;
+  }
+
+  .flowing-menu__part-text {
+    padding: 0 0.4em;
+    font-size: clamp(16px, calc(36cqh * var(--flowing-menu-band, 1)), 90px);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+  }
+
+  .flowing-menu__image {
+    display: block;
+    flex-shrink: 0;
+    height: calc(56cqh * var(--flowing-menu-band, 1));
+    aspect-ratio: 2.2 / 1;
+    margin: 0 calc(3.5cqh * var(--flowing-menu-band, 1));
+    border-radius: 999px;
+    background-position: center;
+    background-size: cover;
+  }
+</style>
+</head>
+<body>
+<nav class="flowing-menu" id="flowingRoot" aria-label="PhishShield Navigation" data-align="center" data-shape="pill">
+  <ul class="flowing-menu__list" id="menuList"></ul>
+</nav>
+
+<script>
+(() => {
+  const DEFAULT_ITEMS = [
+    { text: "Dashboard", accent: "#0ea5e9" },
+    { text: "URL Scanner", accent: "#22c55e" },
+    { text: "Model Performance", accent: "#a855f7" },
+    { text: "Explainability", accent: "#f59e0b" },
+    { text: "Scan History", accent: "#ec4899" }
+  ];
+
+  const SETTINGS = {
+    speed: 60,
+    stretch: 0.6,
+    magnet: 0.25,
+    followCursor: 0.4,
+    direction: "left",
+    duration: 0.5,
+    bandInset: 0,
+    bandRadius: 0,
+    dividers: true,
+    intro: true
+  };
+
+  const EASE = "cubic-bezier(0.2, 0.9, 0.2, 1)";
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const prefersReduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+  const makePillSvg = (accent, idx) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="100" viewBox="0 0 220 100">` +
+      `<defs><linearGradient id="g${idx}" x1="0" y1="0" x2="1" y2="1">` +
+      `<stop offset="0%" stop-color="#0a0a0a"/><stop offset="100%" stop-color="${accent}"/></linearGradient></defs>` +
+      `<rect width="220" height="100" fill="url(#g${idx})"/>` +
+      `<circle cx="55" cy="50" r="32" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>` +
+      `<circle cx="165" cy="50" r="18" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>` +
+      `<line x1="20" y1="50" x2="200" y2="50" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>` +
+      `</svg>`;
+    return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+  };
+
+  const root = document.getElementById("flowingRoot");
+  const list = document.getElementById("menuList");
+
+  let rows = [];
+  let marquees = [];
+  let metrics = [];
+  let activeIndex = -1;
+
+  const band = {
+    top: 0, bottom: 0, vTop: 0, vBottom: 0,
+    toTop: 0, toBottom: 0, lead: 1, shown: false, index: -1, rest: 0
+  };
+  const cursor = { x: 0, y: null, t: 0, vx: 0 };
+  const engine = { raf: 0, last: 0, timers: [], touched: false };
+
+  const marqueeAt = i => {
+    if (!marquees[i]) marquees[i] = { x: 0, part: 0, spin: 0, covered: false };
+    return marquees[i];
+  };
+  const insetFor = h => Math.min(SETTINGS.bandInset, Math.max(0, h / 2 - 2));
+
+  function sendToStreamlit(type, payload = {}) {
+    window.parent.postMessage({ isStreamlitMessage: true, type, ...payload }, "*");
+  }
+
+  function renderItems(items) {
+    list.innerHTML = "";
+    rows = [];
+    marquees = [];
+
+    items.forEach((item, index) => {
+      const li = document.createElement("li");
+      li.className = "flowing-menu__item";
+
+      if (SETTINGS.dividers && index > 0) {
+        const div = document.createElement("span");
+        div.className = "flowing-menu__divider";
+        div.setAttribute("data-intro-rule", "");
+        div.setAttribute("aria-hidden", "true");
+        li.appendChild(div);
+      }
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "flowing-menu__link";
+      btn.innerHTML = `
+        <span class="flowing-menu__index" data-intro-fade="" aria-hidden="true"></span>
+        <span class="flowing-menu__label">
+          <span class="flowing-menu__label-text" data-intro-line="">${item.text}</span>
+          ${index === activeIndex ? '<span class="flowing-menu__dot" aria-hidden="true"></span>' : ""}
+        </span>
+        <span class="flowing-menu__end" data-intro-fade="" aria-hidden="true"></span>
+      `;
+
+      btn.addEventListener("pointerdown", e => {
+        if (e.pointerType !== "touch") return;
+        stopIntro();
+        goTo(index, halfOf(e.clientY, index));
+      });
+      btn.addEventListener("focus", e => {
+        if (!e.currentTarget.matches(":focus-visible")) return;
+        stopIntro();
+        goTo(index, "top");
+      });
+      btn.addEventListener("blur", e => {
+        if (e.relatedTarget && list.contains(e.relatedTarget)) return;
+        release("bottom");
+      });
+      btn.addEventListener("click", () => {
+        sendToStreamlit("streamlit:setComponentValue", {
+          value: { page: item.text, ts: Date.now() },
+          dataType: "json"
+        });
+      });
+
+      const bandEl = document.createElement("div");
+      bandEl.className = "flowing-menu__band";
+      bandEl.setAttribute("aria-hidden", "true");
+
+      const trackEl = document.createElement("div");
+      trackEl.className = "flowing-menu__track";
+
+      const imgBg = makePillSvg(item.accent || "#38bdf8", index);
+      for (let c = 0; c < 6; c++) {
+        const part = document.createElement("div");
+        part.className = "flowing-menu__part";
+        const spanText = document.createElement("span");
+        spanText.className = "flowing-menu__part-text";
+        spanText.textContent = item.text;
+        const img = document.createElement("span");
+        img.className = "flowing-menu__image";
+        img.style.backgroundImage = imgBg;
+        part.appendChild(spanText);
+        part.appendChild(img);
+        trackEl.appendChild(part);
+      }
+
+      bandEl.appendChild(trackEl);
+      li.appendChild(btn);
+      li.appendChild(bandEl);
+      list.appendChild(li);
+
+      rows[index] = { item: li, band: bandEl, track: trackEl };
+    });
+
+    measure();
+    runIntro();
+  }
+
+  function paint() {
+    const height = Math.max(0, band.bottom - band.top);
+    rows.forEach((row, index) => {
+      const m = metrics[index];
+      if (!row?.band || !m) return;
+      const state = marqueeAt(index);
+      state.covered = false;
+      const from = Math.max(band.top, m.top);
+      const to = Math.min(band.bottom, m.top + m.height);
+
+      if (!band.shown || to - from < 0.25) {
+        row.band.style.visibility = "hidden";
+      } else {
+        const side = Math.min(SETTINGS.bandInset, Math.max(0, m.height / 2 - 2));
+        const radius = Math.min(SETTINGS.bandRadius, height / 2, Math.max(0, (row.item?.clientWidth ?? 0) / 2 - side));
+        row.band.style.visibility = "visible";
+        row.band.style.clipPath = `inset(${(band.top - m.top).toFixed(2)}px ${side}px ${(m.top + m.height - band.bottom).toFixed(2)}px ${side}px round ${radius.toFixed(2)}px)`;
+        state.covered = (to - from) / m.height > 0.04;
+      }
+      if (row.track) row.track.style.transform = `translate3d(${state.x.toFixed(2)}px, 0, 0)`;
+    });
+  }
+
+  function frame(now) {
+    engine.raf = 0;
+    const reduced = prefersReduced();
+    const elapsed = clamp((now - engine.last) / 1000, 0, 1 / 20);
+    engine.last = now;
+    let busy = false;
+
+    if (band.shown) {
+      const current = band.index >= 0 ? metrics[band.index] : null;
+      if (current) {
+        const inset = insetFor(current.height);
+        const lean = cursor.y === null || reduced
+          ? 0
+          : clamp((cursor.y - (current.top + current.height / 2)) * SETTINGS.magnet, -current.height * 0.3, current.height * 0.3);
+        band.toTop = current.top + inset + lean;
+        band.toBottom = current.top + current.height - inset + lean;
+      } else if (band.index < 0) {
+        band.toTop = band.toBottom = band.rest;
+      }
+
+      const gap = (band.toTop + band.toBottom) / 2 - (band.top + band.bottom) / 2;
+      if (Math.abs(gap) > 2) band.lead = gap > 0 ? 1 : -1;
+
+      if (reduced) {
+        band.top = band.toTop;
+        band.bottom = band.toBottom;
+        band.vTop = band.vBottom = 0;
+      } else {
+        const omega = (Math.PI * 2) / SETTINGS.duration;
+        const fast = omega * (1 + 1.1 * SETTINGS.stretch);
+        const slow = omega * (1 - 0.4 * SETTINGS.stretch);
+        const zeta = 1 - 0.3 * SETTINGS.stretch;
+        const wTop = band.lead > 0 ? slow : fast;
+        const wBottom = band.lead > 0 ? fast : slow;
+        const steps = Math.max(1, Math.ceil(elapsed / (1 / 240)));
+        const dt = elapsed / steps;
+        for (let i = 0; i < steps; i++) {
+          band.vTop += (-wTop * wTop * (band.top - band.toTop) - 2 * zeta * wTop * band.vTop) * dt;
+          band.vBottom += (-wBottom * wBottom * (band.bottom - band.toBottom) - 2 * zeta * wBottom * band.vBottom) * dt;
+          band.top += band.vTop * dt;
+          band.bottom += band.vBottom * dt;
+          if (band.bottom < band.top) {
+            const mid = (band.top + band.bottom) / 2;
+            const v = (band.vTop + band.vBottom) / 2;
+            band.top = band.bottom = mid;
+            band.vTop = band.vBottom = v;
+          }
+        }
+      }
+
+      const resting =
+        Math.abs(band.top - band.toTop) < 0.1 &&
+        Math.abs(band.bottom - band.toBottom) < 0.1 &&
+        Math.abs(band.vTop) < 2 &&
+        Math.abs(band.vBottom) < 2;
+      if (resting) {
+        band.top = band.toTop;
+        band.bottom = band.toBottom;
+        band.vTop = band.vBottom = 0;
+        if (band.index < 0 && band.bottom - band.top < 0.5) band.shown = false;
+      } else busy = true;
+    }
+
+    cursor.vx *= Math.exp(-elapsed / 0.3);
+    const push = clamp(cursor.vx * SETTINGS.followCursor * 0.55, -1600, 1600);
+
+    marquees.forEach((state, index) => {
+      if (!state) return;
+      const goal = state.covered ? 1 : 0;
+      state.spin += (goal - state.spin) * (1 - Math.exp(-elapsed / 0.35));
+      if (Math.abs(goal - state.spin) < 0.002) state.spin = goal;
+      if (!state.covered && state.spin === 0) return;
+      busy = true;
+      if (state.part <= 0 || reduced) return;
+      state.x += (-SETTINGS.speed + push) * state.spin * elapsed;
+      state.x = (((state.x % state.part) + state.part) % state.part) - state.part;
+    });
+
+    paint();
+    if (busy) engine.raf = requestAnimationFrame(frame);
+  }
+
+  function kick() {
+    if (engine.raf) return;
+    engine.last = performance.now();
+    engine.raf = requestAnimationFrame(frame);
+  }
+
+  function goTo(index, from) {
+    const m = metrics[index];
+    if (!m) return;
+    const inset = insetFor(m.height);
+    const top = m.top + inset;
+    const bottom = m.top + m.height - inset;
+
+    if (!band.shown) {
+      const start = from === "bottom" ? bottom : from === "center" ? (top + bottom) / 2 : top;
+      band.top = band.bottom = start;
+      band.vTop = band.vBottom = 0;
+      band.shown = true;
+    }
+    const shift = (top + bottom) / 2 - (band.top + band.bottom) / 2;
+    if (Math.abs(shift) > 0.5) band.lead = shift > 0 ? 1 : -1;
+    else band.lead = from === "bottom" ? -1 : 1;
+    band.toTop = top;
+    band.toBottom = bottom;
+    band.index = index;
+    kick();
+  }
+
+  function release(toward) {
+    if (!band.shown) return;
+    const point = toward === "top" ? band.toTop : toward === "bottom" ? band.toBottom : (band.toTop + band.toBottom) / 2;
+    band.lead = toward === "top" ? -1 : 1;
+    band.rest = point;
+    band.toTop = band.toBottom = point;
+    band.index = -1;
+    cursor.y = null;
+    kick();
+  }
+
+  function rowAt(clientY) {
+    const y = clientY - list.getBoundingClientRect().top;
+    return metrics.findIndex(m => m && y >= m.top && y < m.top + m.height);
+  }
+
+  function halfOf(clientY, index) {
+    const m = metrics[index];
+    if (!m) return "top";
+    return clientY - list.getBoundingClientRect().top - m.top < m.height / 2 ? "top" : "bottom";
+  }
+
+  function stopIntro() {
+    engine.touched = true;
+    engine.timers.forEach(clearTimeout);
+    engine.timers = [];
+  }
+
+  function measure() {
+    metrics = rows.map(row => (row?.item ? { top: row.item.offsetTop, height: row.item.offsetHeight } : null));
+    if (metrics[0]) {
+      const h = metrics[0].height;
+      const inset = insetFor(h);
+      root.style.setProperty("--flowing-menu-band", String(h ? (h - inset * 2) / h : 1));
+    }
+    rows.forEach((row, index) => {
+      const state = marqueeAt(index);
+      const part = row?.track?.firstElementChild;
+      const width = part?.getBoundingClientRect().width ?? 0;
+      if (width > 0) {
+        state.part = width;
+        state.x = (((state.x % width) + width) % width) - width;
+      }
+    });
+    if (band.shown && band.index >= 0 && metrics[band.index]) {
+      const m = metrics[band.index];
+      const inset = insetFor(m.height);
+      band.toTop = m.top + inset;
+      band.toBottom = m.top + m.height - inset;
+    }
+    paint();
+    kick();
+  }
+
+  function runIntro() {
+    if (!SETTINGS.intro || prefersReduced() || engine.touched) return;
+    root.querySelectorAll("[data-intro-line]").forEach((node, index) => {
+      node.animate([{ transform: "translateY(110%)" }, { transform: "none" }], {
+        duration: 900, delay: index * 70, easing: EASE, fill: "backwards"
+      });
+    });
+    root.querySelectorAll("[data-intro-rule]").forEach((node, index) => {
+      node.animate([{ transform: "scaleX(0)" }, { transform: "none" }], {
+        duration: 1100, delay: index * 70, easing: EASE, fill: "backwards"
+      });
+    });
+    const count = rows.length;
+    const start = 650 + count * 70;
+    for (let index = 0; index < count; index++) {
+      engine.timers.push(setTimeout(() => {
+        if (!engine.touched) goTo(index, "top");
+      }, start + index * 170));
+    }
+    engine.timers.push(setTimeout(() => {
+      if (!engine.touched) release("bottom");
+    }, start + count * 170 + 120));
+  }
+
+  list.addEventListener("pointermove", event => {
+    if (event.pointerType === "touch") return;
+    stopIntro();
+    const now = performance.now();
+    const gap = (now - cursor.t) / 1000;
+    if (gap > 0 && gap < 0.1) {
+      const instant = (event.clientX - cursor.x) / gap;
+      cursor.vx += (instant - cursor.vx) * (1 - Math.exp(-gap / 0.08));
+    }
+    cursor.x = event.clientX;
+    cursor.t = now;
+    cursor.y = event.clientY - list.getBoundingClientRect().top;
+    const index = rowAt(event.clientY);
+    if (index >= 0 && index !== band.index) goTo(index, halfOf(event.clientY, index));
+    else kick();
+  });
+
+  list.addEventListener("pointerleave", event => {
+    if (event.pointerType === "touch" || band.index < 0) return;
+    const rect = list.getBoundingClientRect();
+    if (event.clientY <= rect.top) release("top");
+    else if (event.clientY >= rect.bottom) release("bottom");
+    else release(halfOf(event.clientY, band.index));
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(measure).observe(root);
+  }
+
+  let initialized = false;
+  window.addEventListener("message", event => {
+    if (event.data?.type !== "streamlit:render") return;
+    const args = event.data.args || {};
+    if (typeof args.active_index === "number") activeIndex = args.active_index;
+    if (!initialized) {
+      initialized = true;
+      renderItems(args.items || DEFAULT_ITEMS);
+    }
+    sendToStreamlit("streamlit:setFrameHeight", { height: 600 });
+  });
+
+  sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+  sendToStreamlit("streamlit:setFrameHeight", { height: 600 });
+})();
+</script>
+</body>
+</html>

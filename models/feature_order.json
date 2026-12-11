@@ -1,0 +1,38 @@
+{
+  "feature_set": "extended_15",
+  "feature_order": [
+    "length_url",
+    "length_hostname",
+    "ip",
+    "nb_dots",
+    "nb_hyphens",
+    "nb_at",
+    "nb_qm",
+    "nb_and",
+    "nb_or",
+    "has_https",
+    "nb_subdomains",
+    "suspicious_keyword_count",
+    "is_shortener",
+    "digit_count",
+    "has_double_slash_in_path"
+  ],
+  "baseline_feature_order": [
+    "length_url",
+    "length_hostname",
+    "ip",
+    "nb_dots",
+    "nb_hyphens",
+    "nb_at",
+    "nb_qm",
+    "nb_and",
+    "nb_or"
+  ],
+  "num_features": 15,
+  "model_name": "Random Forest",
+  "decision_threshold": 0.4,
+  "label_mapping": {
+    "legitimate": 0,
+    "phishing": 1
+  }
+}

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  :root {
+    --np-font: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+    font-family: var(--np-font);
+    color: #f5f5f5;
+  }
+
+  .np-wrap {
+    padding: 4px 0 8px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .np-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(20, 20, 24, 0.78);
+    backdrop-filter: blur(8px);
+    color: #e4e4e7;
+    font-family: var(--np-font);
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 180ms ease, background-color 180ms ease, transform 150ms ease, color 180ms ease;
+  }
+
+  .np-trigger[data-tone="warning"],
+  .np-trigger[data-tone="info"] {
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #f4f4f5;
+  }
+
+  .np-trigger:hover {
+    background: rgba(32, 32, 38, 0.88);
+    border-color: rgba(255, 255, 255, 0.34);
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+
+  .np-trigger:active {
+    transform: scale(0.97);
+  }
+
+  .np-icon {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .np-caret {
+    font-size: 0.78rem;
+    opacity: 0.75;
+    transition: transform 200ms ease;
+  }
+
+  .np-trigger[aria-expanded="true"] .np-caret {
+    transform: rotate(180deg);
+  }
+
+  .np-popover {
+    display: none;
+    width: 100%;
+    max-width: 780px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: rgba(15, 15, 18, 0.92);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.85);
+    box-sizing: border-box;
+    animation: npPop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .np-popover.open {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .np-popover[data-tone="warning"],
+  .np-popover[data-tone="info"] {
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  @keyframes npPop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .np-body {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: #e4e4e7;
+  }
+
+  .np-body strong {
+    color: #ffffff;
+  }
+
+  .np-close {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #d4d4d8;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .np-close:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+<div class="np-wrap" id="wrap">
+  <button type="button" class="np-trigger" id="triggerBtn" aria-expanded="false">
+    <span class="np-icon" aria-hidden="true">
+      <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+          <path d="M20 22H6a2 2 0 0 1-2-2m0 0a2 2 0 0 1 2-2h14V6c0-1.886 0-2.828-.586-3.414S17.886 2 16 2h-6c-2.828 0-4.243 0-5.121.879C4 3.757 4 5.172 4 8z"/>
+          <path d="M12.077 13.85h-.075m.15 0a.15.15 0 1 1-.3 0a.15.15 0 0 1 .3 0M12 10V6m7.5 12s-1 .763-1 2s1 2 1 2"/>
+        </g>
+      </svg>
+    </span>
+    <span id="triggerTitle">Important Note</span>
+    <span class="np-caret" aria-hidden="true">&#9662;</span>
+  </button>
+
+  <div class="np-popover" id="popover" role="region" aria-live="polite">
+    <div class="np-body" id="popBody"></div>
+    <button type="button" class="np-close" id="closeBtn" aria-label="Close message">&times;</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const wrap = document.getElementById("wrap");
+  const triggerBtn = document.getElementById("triggerBtn");
+  const triggerTitle = document.getElementById("triggerTitle");
+  const popover = document.getElementById("popover");
+  const popBody = document.getElementById("popBody");
+  const closeBtn = document.getElementById("closeBtn");
+
+  let isOpen = false;
+
+  function sendToStreamlit(type, payload = {}) {
+    window.parent.postMessage({ isStreamlitMessage: true, type, ...payload }, "*");
+  }
+
+  function syncHeight() {
+    sendToStreamlit("streamlit:setFrameHeight", { height: Math.ceil(wrap.offsetHeight + 4) });
+  }
+
+  function setOpen(next) {
+    isOpen = next;
+    triggerBtn.setAttribute("aria-expanded", next ? "true" : "false");
+    popover.classList.toggle("open", next);
+    syncHeight();
+  }
+
+  triggerBtn.addEventListener("click", () => setOpen(!isOpen));
+  closeBtn.addEventListener("click", () => setOpen(false));
+
+  window.addEventListener("message", event => {
+    if (event.data?.type !== "streamlit:render") return;
+    const args = event.data.args || {};
+    const tone = args.tone || "info";
+    triggerBtn.setAttribute("data-tone", tone);
+    popover.setAttribute("data-tone", tone);
+    triggerTitle.textContent = args.title || "Note";
+    popBody.innerHTML = args.message_html || "";
+    syncHeight();
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncHeight).observe(wrap);
+  }
+  sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+  syncHeight();
+})();
+</script>
+</body>
+</html>

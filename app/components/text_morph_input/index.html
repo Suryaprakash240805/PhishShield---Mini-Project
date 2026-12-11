@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  :root {
+    --tm-font: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+    font-family: var(--tm-font);
+    color: #ffffff;
+  }
+
+  .tm-shell {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 12px 8px 14px 8px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .tm-headline {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.28em;
+    min-height: 54px;
+    font-family: var(--tm-font);
+    font-size: clamp(2rem, 4.4vw, 3.35rem);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.12;
+    text-align: center;
+    user-select: none;
+  }
+
+  .tm-prefix {
+    color: #8a8a85;
+    font-weight: 400;
+  }
+
+  .tm-morph-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    color: #ffffff;
+    font-weight: 600;
+    min-width: 1ch;
+  }
+
+  .tm-char {
+    display: inline-block;
+    white-space: pre;
+    will-change: transform, opacity, filter;
+    animation: tmCharIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .tm-char.is-placeholder {
+    color: #d4d4d8;
+    opacity: 0.85;
+  }
+
+  .tm-char.is-exiting {
+    position: absolute;
+    pointer-events: none;
+    animation: tmCharOut 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+
+  @keyframes tmCharIn {
+    0% {
+      opacity: 0;
+      transform: translateY(14px) scale(0.82);
+      filter: blur(5px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0px);
+    }
+  }
+
+  @keyframes tmCharOut {
+    0% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0px);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-12px) scale(0.82);
+      filter: blur(5px);
+    }
+  }
+
+  .tm-pill {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px 8px 22px;
+    border-radius: 999px;
+    background: rgba(24, 24, 27, 0.84);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.75);
+    box-sizing: border-box;
+    transition: border-color 220ms ease, box-shadow 220ms ease;
+  }
+
+  .tm-pill:focus-within {
+    border-color: rgba(168, 243, 233, 0.65);
+    box-shadow: 0 0 0 3px rgba(168, 243, 233, 0.14), 0 12px 32px -12px rgba(0, 0, 0, 0.85);
+  }
+
+  .tm-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: #f5f5f5;
+    font-family: var(--tm-font);
+    font-size: 1.05rem;
+    line-height: 1.4;
+    outline: none;
+  }
+
+  .tm-input::placeholder {
+    color: #71717a;
+  }
+
+  .tm-clear {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #a1a1aa;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease;
+  }
+
+  .tm-clear.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .tm-clear:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+  }
+
+  .tm-scan {
+    flex: none;
+    height: 36px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #3f3f46;
+    color: #a1a1aa;
+    font-family: var(--tm-font);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: default;
+    transition: background-color 180ms ease, color 180ms ease, transform 150ms ease;
+  }
+
+  .tm-scan.armed {
+    background: #f5f5f5;
+    color: #111111;
+    cursor: pointer;
+  }
+
+  .tm-scan.armed:hover {
+    background: #a8f3e9;
+    color: #09090b;
+  }
+
+  .tm-scan.armed:active {
+    transform: scale(0.96);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tm-char, .tm-char.is-exiting {
+      animation: none;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="tm-shell" id="shell">
+  <div class="tm-headline" aria-live="polite">
+    <span class="tm-prefix">Scan for</span>
+    <span class="tm-morph-wrap" id="morphWrap"></span>
+  </div>
+  <div class="tm-pill" id="pill">
+    <input
+      type="text"
+      id="urlInput"
+      class="tm-input"
+      placeholder="Enter a URL to inspect (e.g., https://example.com/verify)"
+      aria-label="Enter URL to scan"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button type="button" id="clearBtn" class="tm-clear" aria-label="Clear URL" title="Clear">
+      &times;
+    </button>
+    <button type="button" id="scanBtn" class="tm-scan" disabled>
+      Scan
+    </button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const IDLE_WORDS = ["Phishing", "Spoofs", "Redirects", "Threats"];
+  const shell = document.getElementById("shell");
+  const morphWrap = document.getElementById("morphWrap");
+  const urlInput = document.getElementById("urlInput");
+  const clearBtn = document.getElementById("clearBtn");
+  const scanBtn = document.getElementById("scanBtn");
+
+  function sendToStreamlit(type, payload = {}) {
+    window.parent.postMessage({ isStreamlitMessage: true, type, ...payload }, "*");
+  }
+
+  function syncHeight() {
+    sendToStreamlit("streamlit:setFrameHeight", { height: Math.ceil(shell.offsetHeight + 6) });
+  }
+
+  function formatDisplayWord(raw) {
+    const trimmed = raw.trim();
+    if (!trimmed) return "";
+    let cleaned = trimmed.replace(/^https?:\/\//i, "");
+    if (cleaned.length > 26) {
+      cleaned = cleaned.slice(0, 25) + "…";
+    }
+    return cleaned || trimmed;
+  }
+
+  let currentChars = [];
+  let idleIndex = 0;
+  let idleTimer = 0;
+
+  function renderMorphText(nextText, isPlaceholder) {
+    const nextChars = Array.from(nextText);
+    // Keep prefix characters that didn't change; morph changed/new characters
+    let common = 0;
+    while (
+      common < currentChars.length &&
+      common < nextChars.length &&
+      currentChars[common].ch === nextChars[common] &&
+      currentChars[common].isPlaceholder === isPlaceholder
+    ) {
+      common += 1;
+    }
+
+    // Remove trailing nodes from common index onward cleanly
+    const existingSpans = Array.from(morphWrap.querySelectorAll(".tm-char:not(.is-exiting)"));
+    for (let i = existingSpans.length - 1; i >= common; i -= 1) {
+      const span = existingSpans[i];
+      span.classList.add("is-exiting");
+      span.style.left = `${span.offsetLeft}px`;
+      span.style.top = `${span.offsetTop}px`;
+      window.setTimeout(() => span.remove(), 220);
+    }
+
+    for (let i = common; i < nextChars.length; i += 1) {
+      const span = document.createElement("span");
+      span.className = "tm-char" + (isPlaceholder ? " is-placeholder" : "");
+      span.textContent = nextChars[i];
+      span.style.animationDelay = `${Math.min(180, (i - common) * 18)}ms`;
+      morphWrap.appendChild(span);
+    }
+
+    currentChars = nextChars.map(ch => ({ ch, isPlaceholder }));
+    syncHeight();
+  }
+
+  function updateUI() {
+    const raw = urlInput.value;
+    const hasText = raw.trim().length > 0;
+
+    clearBtn.classList.toggle("visible", raw.length > 0);
+    scanBtn.disabled = !hasText;
+    scanBtn.classList.toggle("armed", hasText);
+
+    if (hasText) {
+      window.clearInterval(idleTimer);
+      idleTimer = 0;
+      renderMorphText(formatDisplayWord(raw), false);
+    } else {
+      renderMorphText(IDLE_WORDS[idleIndex], true);
+      startIdleCycle();
+    }
+  }
+
+  function startIdleCycle() {
+    if (idleTimer) return;
+    idleTimer = window.setInterval(() => {
+      if (urlInput.value.trim().length > 0) return;
+      idleIndex = (idleIndex + 1) % IDLE_WORDS.length;
+      renderMorphText(IDLE_WORDS[idleIndex], true);
+    }, 2400);
+  }
+
+  function submitUrl() {
+    const val = urlInput.value.trim();
+    if (!val) return;
+    sendToStreamlit("streamlit:setComponentValue", {
+      value: { url: val, ts: Date.now() },
+      dataType: "json"
+    });
+  }
+
+  urlInput.addEventListener("input", updateUI);
+  urlInput.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();
+      submitUrl();
+    }
+  });
+
+  clearBtn.addEventListener("click", () => {
+    urlInput.value = "";
+    urlInput.focus();
+    updateUI();
+  });
+
+  scanBtn.addEventListener("click", submitUrl);
+
+  window.addEventListener("message", event => {
+    if (event.data?.type !== "streamlit:render") return;
+    const args = event.data.args || {};
+    if (args.placeholder) urlInput.placeholder = args.placeholder;
+    syncHeight();
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncHeight).observe(shell);
+  }
+
+  renderMorphText(IDLE_WORDS[0], true);
+  startIdleCycle();
+  sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+  syncHeight();
+})();
+</script>
+</body>
+</html>

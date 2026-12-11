@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+    font-family: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, serif;
+    color: #f5f5f5;
+  }
+
+  .sr-table {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 2px 0;
+  }
+
+  .sr-glass-backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    border-radius: 16px;
+  }
+
+  .sr-header {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 12px;
+    padding: 0 16px 8px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #a1a1aa;
+  }
+
+  .swipe-row {
+    --sr-h: 64px;
+    --sr-r: 16px;
+    --sr-a: 80px;
+    --sr-drawer: rgba(39, 39, 42, 0.85);
+    --sr-on-drawer: #ffffff;
+    --sr-action: #e5484d;
+    --sr-on-action: #ffffff;
+    --sr-collapse: 200ms;
+    --sr-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+    position: relative;
+    z-index: 1;
+    height: var(--sr-h);
+    margin-bottom: 8px;
+    overflow: hidden;
+    opacity: 1;
+    transition:
+      height var(--sr-collapse) var(--sr-ease-out),
+      margin-bottom var(--sr-collapse) var(--sr-ease-out),
+      opacity var(--sr-collapse) var(--sr-ease-out);
+  }
+
+  .swipe-row[data-phase="collapsing"] {
+    height: 0 !important;
+    margin-bottom: 0 !important;
+    opacity: 0;
+  }
+
+  .swipe-row__clip {
+    position: relative;
+    height: var(--sr-h);
+    border-radius: var(--sr-r);
+    overflow: hidden;
+    background: transparent;
+    box-shadow:
+      0px 4px 16px rgba(17, 17, 26, 0.14),
+      0px 8px 24px rgba(17, 17, 26, 0.14);
+    box-sizing: border-box;
+  }
+
+  .swipe-row__rail {
+    position: absolute;
+    inset: 0;
+    background: var(--sr-drawer);
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .swipe-row[data-dragging] .swipe-row__rail,
+  .swipe-row[data-open] .swipe-row__rail,
+  .swipe-row[data-phase="committing"] .swipe-row__rail {
+    opacity: 1;
+  }
+
+  .swipe-row__action {
+    position: absolute;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: var(--sr-a);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--sr-drawer);
+    color: var(--sr-on-drawer);
+    font: inherit;
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .swipe-row__action::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+
+  .swipe-row__action:hover::after {
+    opacity: 0.08;
+  }
+
+  .swipe-row__glyph {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+
+  .swipe-row__block {
+    position: absolute;
+    top: 0;
+    left: calc(100% - var(--sr-a));
+    width: 100%;
+    height: 100%;
+    background: var(--sr-action);
+  }
+
+  .swipe-row__action--commit {
+    left: 0;
+    background: transparent;
+    color: var(--sr-on-action);
+  }
+
+  /* GlassSurface layers applied directly to every SwipeRow surface */
+  .swipe-row__surface {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+    padding: 0 16px;
+    border-radius: var(--sr-r);
+    background: hsl(0 0% 100% / 0.055);
+    -webkit-backdrop-filter: blur(11px) saturate(1.35) brightness(1.04);
+    backdrop-filter: blur(11px) saturate(1.35) brightness(1.04);
+    box-shadow:
+      inset 0 1px 0 0 hsl(0 0% 100% / 0.28),
+      inset 0 -1px 0 0 hsl(0 0% 100% / 0.08),
+      0 0 2px 1px color-mix(in oklch, white, transparent 74%) inset,
+      0 0 12px 3px color-mix(in oklch, white, transparent 90%) inset,
+      0px 4px 16px rgba(17, 17, 26, 0.12),
+      0px 8px 24px rgba(17, 17, 26, 0.12);
+    color: #f5f5f5;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .swipe-row[data-dragging] .swipe-row__surface {
+    cursor: grabbing;
+  }
+
+  .glass-surface__sheen,
+  .glass-surface__rim {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glass-surface__sheen {
+    background: linear-gradient(
+      135deg,
+      hsl(0 0% 100% / 0.16) 0%,
+      transparent 42%,
+      transparent 64%,
+      hsl(0 0% 100% / 0.05) 100%
+    );
+  }
+
+  .glass-surface__rim {
+    padding: 1.5px;
+    background: linear-gradient(
+      150deg,
+      hsl(0 0% 100% / 0.36),
+      hsl(0 0% 100% / 0.04) 45%,
+      hsl(0 0% 100% / 0.02) 60%,
+      hsl(0 0% 100% / 0.20)
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
+  .sr-cell {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+
+  .sr-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .sr-pill--phishing { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.55); }
+  .sr-pill--legitimate { background: rgba(34,197,94,0.20); color: #86efac; border: 1px solid rgba(34,197,94,0.55); }
+  .sr-pill--neutral { background: rgba(56,189,248,0.18); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.45); }
+
+  .sr-empty {
+    padding: 16px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(11px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #d4d4d8;
+    font-size: 13px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="sr-table" id="tableRoot"></div>
+
+<script>
+(() => {
+  const HYST = 10;
+  const FLICK = 110;
+  const DECEL = 0.998;
+  const VMAX = 1500;
+  const A = 80;
+  const RESISTANCE = 0.55;
+  const SNAP_BOUNCE = 0.2;
+  const COLLAPSE_MS = 200;
+  const COMMIT_AT = 0.6;
+  const S = -1;
+
+  // GlassSurface configuration matching user spec
+  const GLASS_CFG = {
+    borderRadius: 16,
+    borderWidth: 0.07,
+    brightness: 50,
+    opacity: 0.93,
+    blur: 11,
+    displace: 0.5,
+    saturation: 1,
+    distortionScale: -180,
+    redOffset: 0,
+    greenOffset: 10,
+    blueOffset: 20
+  };
+
+  const TRASH_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+  const HIDE_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M1 1l22 22"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/></svg>`;
+
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const rubber = (o, dim, c) => (o * dim * c) / (dim + c * Math.abs(o));
+  const unrubber = (y, dim, c) => (y * dim) / (c * Math.max(1, dim - Math.abs(y)));
+  const project = v => ((v / 1000) * DECEL) / (1 - DECEL);
+  const velocityOf = hist => {
+    if (hist.length < 2) return 0;
+    const a = hist[0], b = hist[hist.length - 1];
+    return ((b[1] - a[1]) / Math.max(1, b[0] - a[0])) * 1000;
+  };
+
+  function sendToStreamlit(type, payload = {}) {
+    window.parent.postMessage({ isStreamlitMessage: true, type, ...payload }, "*");
+  }
+
+  const root = document.getElementById("tableRoot");
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  let glassRaf = 0;
+
+  function syncHeight() {
+    sendToStreamlit("streamlit:setFrameHeight", { height: Math.max(48, Math.ceil(root.offsetHeight + 4)) });
+  }
+
+  // ---------------- GLASSSURFACE WEBGL2 REFRACTION PASS ----------------
+  const GLASS_VERTEX = `#version 300 es
+  in vec2 aPosition;
+  void main() {
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+  }`;
+
+  const GLASS_FRAGMENT = `#version 300 es
+  precision highp float;
+  uniform sampler2D uBackdrop;
+  uniform sampler2D uMap;
+  uniform vec2 uCanvas;
+  uniform vec2 uSize;
+  uniform vec2 uOrigin;
+  uniform vec2 uStep;
+  uniform vec3 uScale;
+  uniform float uSpread;
+  uniform float uSaturation;
+  out vec4 outColor;
+
+  vec4 take(vec2 p, vec2 shift, float scale) {
+    vec2 q = clamp(p + shift * scale, vec2(0.0), uSize);
+    return texture(uBackdrop, clamp(uOrigin + q * uStep, 0.0, 1.0));
+  }
+
+  vec4 bend(vec2 p) {
+    vec4 mapPx = texture(uMap, clamp(p / uSize, 0.0, 1.0));
+    if (mapPx.a < 0.05) return vec4(0.0);
+    vec2 shift = mapPx.rg - 0.5;
+    vec4 red = take(p, shift, uScale.r);
+    vec4 green = take(p, shift, uScale.g);
+    vec4 blue = take(p, shift, uScale.b);
+    return vec4(red.r, green.g, blue.b, mapPx.a);
+  }
+
+  void main() {
+    vec2 p = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y) / uCanvas * uSize;
+    vec4 color = vec4(0.0);
+    if (uSpread < 0.05) {
+      color = bend(p);
+    } else {
+      float total = 0.0;
+      for (int j = -2; j <= 2; j++) {
+        for (int i = -2; i <= 2; i++) {
+          vec2 offset = vec2(float(i), float(j)) * uSpread * 0.8;
+          float weight = exp(-dot(offset, offset) / (2.0 * uSpread * uSpread));
+          color += bend(p + offset) * weight;
+          total += weight;
+        }
+      }
+      color /= max(total, 0.0001);
+    }
+    vec3 rgb = color.a > 0.0 ? color.rgb / color.a : vec3(0.0);
+    float s = uSaturation;
+    mat3 tone = mat3(
+      0.213 + 0.787 * s, 0.213 - 0.213 * s, 0.213 - 0.213 * s,
+      0.715 - 0.715 * s, 0.715 + 0.285 * s, 0.715 - 0.715 * s,
+      0.072 - 0.072 * s, 0.072 - 0.072 * s, 0.072 + 0.928 * s
+    );
+    rgb = clamp(tone * rgb, 0.0, 1.0);
+    outColor = vec4(rgb * color.a, color.a * 0.92);
+  }`;
+
+  function mountGlassSurfaceCanvas(rowEls) {
+    if (glassRaf) cancelAnimationFrame(glassRaf);
+    const oldCanvas = root.querySelector(".sr-glass-backdrop");
+    if (oldCanvas) oldCanvas.remove();
+
+    let velarisCanvas = null;
+    try {
+      velarisCanvas = window.parent?.document?.getElementById("phishshield-velaris-bg") || null;
+    } catch (_) {
+      velarisCanvas = null;
+    }
+    if (!velarisCanvas || !rowEls.length) return;
+
+    const canvas = document.createElement("canvas");
+    canvas.className = "sr-glass-backdrop";
+    canvas.setAttribute("aria-hidden", "true");
+    root.prepend(canvas);
+
+    const gl = canvas.getContext("webgl2", {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false
+    });
+    if (!gl) return;
+
+    const compile = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+    };
+    const vs = compile(gl.VERTEX_SHADER, GLASS_VERTEX);
+    const fs = compile(gl.FRAGMENT_SHADER, GLASS_FRAGMENT);
+    const prog = gl.createProgram();
+    if (!vs || !fs || !prog) return;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.bindAttribLocation(prog, 0, "aPosition");
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+
+    const uniforms = {};
+    ["uBackdrop", "uMap", "uCanvas", "uSize", "uOrigin", "uStep", "uScale", "uSpread", "uSaturation"].forEach(name => {
+      uniforms[name] = gl.getUniformLocation(prog, name);
+    });
+
+    const vao = gl.createVertexArray();
+    const buf = gl.createBuffer();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    const makeTex = () => {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return t;
+    };
+    const backdropTex = makeTex();
+    const mapTex = makeTex();
+
+    // Build rounded-row displacement map matching GlassSurface's SVG gradients
+    const mapCanvas = document.createElement("canvas");
+    const mapCtx = mapCanvas.getContext("2d");
+
+    function rebuildMap() {
+      const w = Math.max(2, root.offsetWidth);
+      const h = Math.max(2, root.offsetHeight);
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      mapCanvas.width = Math.round(w * ratio);
+      mapCanvas.height = Math.round(h * ratio);
+      mapCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      mapCtx.clearRect(0, 0, w, h);
+
+      rowEls.forEach(rowEl => {
+        if (!rowEl.isConnected || rowEl.getAttribute("data-phase") === "collapsing") return;
+        const rx = rowEl.offsetLeft;
+        const ry = rowEl.offsetTop;
+        const rw = rowEl.offsetWidth;
+        const rh = rowEl.offsetHeight;
+        if (rw <= 0 || rh <= 0) return;
+
+        const r = Math.min(GLASS_CFG.borderRadius, rw / 2, rh / 2);
+        const edge = Math.min(rw, rh) * (GLASS_CFG.borderWidth * 0.5);
+
+        mapCtx.save();
+        roundRectPath(mapCtx, rx, ry, rw, rh, r);
+        mapCtx.clip();
+
+        // Neutral black base + horizontal red gradient + vertical blue/green displacement
+        mapCtx.fillStyle = "rgb(128,128,128)";
+        mapCtx.fillRect(rx, ry, rw, rh);
+
+        const gradX = mapCtx.createLinearGradient(rx + rw, ry, rx, ry);
+        gradX.addColorStop(0, "rgba(0,0,0,0)");
+        gradX.addColorStop(1, "rgba(255,0,0,0.85)");
+        mapCtx.fillStyle = gradX;
+        mapCtx.fillRect(rx, ry, rw, rh);
+
+        const gradY = mapCtx.createLinearGradient(rx, ry, rx, ry + rh);
+        gradY.addColorStop(0, "rgba(0,0,0,0)");
+        gradY.addColorStop(1, "rgba(0,255,0,0.85)");
+        mapCtx.globalCompositeOperation = "lighter";
+        mapCtx.fillStyle = gradY;
+        mapCtx.fillRect(rx, ry, rw, rh);
+
+        // Calm interior center matching GlassSurface brightness/opacity
+        mapCtx.globalCompositeOperation = "source-over";
+        mapCtx.filter = `blur(${GLASS_CFG.blur * 0.5}px)`;
+        roundRectPath(mapCtx, rx + edge, ry + edge, Math.max(1, rw - edge * 2), Math.max(1, rh - edge * 2), Math.max(0, r - edge));
+        mapCtx.fillStyle = `rgba(128, 128, 128, ${GLASS_CFG.opacity})`;
+        mapCtx.fill();
+        mapCtx.restore();
+      });
+
+      gl.bindTexture(gl.TEXTURE_2D, mapTex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mapCanvas);
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    let lastSize = "";
+    function tick() {
+      if (!canvas.isConnected || !velarisCanvas.isConnected) return;
+      glassRaf = requestAnimationFrame(tick);
+
+      const layoutW = root.offsetWidth;
+      const layoutH = root.offsetHeight;
+      if (!layoutW || !layoutH) return;
+
+      const sizeKey = `${layoutW}x${layoutH}x${rowEls.filter(el => el.isConnected).length}`;
+      if (sizeKey !== lastSize) {
+        lastSize = sizeKey;
+        const ratio = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.max(1, Math.round(layoutW * ratio));
+        canvas.height = Math.max(1, Math.round(layoutH * ratio));
+        rebuildMap();
+      }
+
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, backdropTex);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, velarisCanvas);
+      } catch (_) {
+        return;
+      }
+
+      const frameEl = window.frameElement;
+      const frameRect = frameEl ? frameEl.getBoundingClientRect() : { left: 0, top: 0 };
+      const rootRect = root.getBoundingClientRect();
+      const winW = Math.max(1, window.parent.innerWidth || layoutW);
+      const winH = Math.max(1, window.parent.innerHeight || layoutH);
+      const originX = (frameRect.left + rootRect.left) / winW;
+      const originY = (frameRect.top + rootRect.top) / winH;
+
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(prog);
+      gl.bindVertexArray(vao);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, backdropTex);
+      gl.uniform1i(uniforms.uBackdrop, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, mapTex);
+      gl.uniform1i(uniforms.uMap, 1);
+      gl.uniform2f(uniforms.uCanvas, canvas.width, canvas.height);
+      gl.uniform2f(uniforms.uSize, layoutW, layoutH);
+      gl.uniform2f(uniforms.uOrigin, originX, originY);
+      gl.uniform2f(uniforms.uStep, 1 / winW, 1 / winH);
+      gl.uniform3f(
+        uniforms.uScale,
+        GLASS_CFG.distortionScale + GLASS_CFG.redOffset,
+        GLASS_CFG.distortionScale + GLASS_CFG.greenOffset,
+        GLASS_CFG.distortionScale + GLASS_CFG.blueOffset
+      );
+      gl.uniform1f(uniforms.uSpread, GLASS_CFG.displace);
+      gl.uniform1f(uniforms.uSaturation, GLASS_CFG.saturation);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    glassRaf = requestAnimationFrame(tick);
+  }
+
+  function makeSwipeRow(rowData, columns, gridTemplate, actions, emitCommit) {
+    const n = actions.length;
+    const D = n * A;
+    const primary = actions[0];
+
+    const rowEl = document.createElement("div");
+    rowEl.className = "swipe-row";
+    rowEl.setAttribute("data-phase", "idle");
+
+    const clipEl = document.createElement("div");
+    clipEl.className = "swipe-row__clip";
+
+    const railEl = document.createElement("div");
+    railEl.className = "swipe-row__rail";
+
+    actions.slice(1).forEach((act, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "swipe-row__action";
+      btn.style.right = `${(i + 1) * A}px`;
+      btn.style.background = act.color || "#3f3f46";
+      btn.innerHTML = `<span class="swipe-row__glyph">${act.iconSvg || HIDE_SVG}<span>${act.label}</span></span>`;
+      btn.addEventListener("click", () => handleAction(act));
+      railEl.appendChild(btn);
+    });
+
+    let blockEl = null;
+    let commitBtn = null;
+    if (primary) {
+      blockEl = document.createElement("div");
+      blockEl.className = "swipe-row__block";
+      blockEl.style.background = primary.color || "#e5484d";
+      commitBtn = document.createElement("button");
+      commitBtn.type = "button";
+      commitBtn.className = "swipe-row__action swipe-row__action--commit";
+      commitBtn.innerHTML = `<span class="swipe-row__glyph">${primary.iconSvg || TRASH_SVG}<span>${primary.label}</span></span>`;
+      commitBtn.addEventListener("click", () => handleAction(primary));
+      blockEl.appendChild(commitBtn);
+      railEl.appendChild(blockEl);
+    }
+
+    const surfaceEl = document.createElement("div");
+    surfaceEl.className = "swipe-row__surface";
+    surfaceEl.style.gridTemplateColumns = gridTemplate;
+
+    // GlassSurface sheen + rim layers inside every row
+    const sheenEl = document.createElement("span");
+    sheenEl.className = "glass-surface__sheen";
+    sheenEl.setAttribute("aria-hidden", "true");
+    const rimEl = document.createElement("span");
+    rimEl.className = "glass-surface__rim";
+    rimEl.setAttribute("aria-hidden", "true");
+    surfaceEl.appendChild(sheenEl);
+    surfaceEl.appendChild(rimEl);
+
+    columns.forEach(col => {
+      const cell = document.createElement("div");
+      cell.className = "sr-cell";
+      const val = rowData[col.key] ?? "";
+      if (col.badge) {
+        const cls = val === "Phishing" ? "sr-pill--phishing" : val === "Legitimate" ? "sr-pill--legitimate" : "sr-pill--neutral";
+        cell.innerHTML = `<span class="sr-pill ${cls}">${escapeHtml(String(val))}</span>`;
+      } else {
+        cell.textContent = String(val);
+        cell.title = String(val);
+      }
+      surfaceEl.appendChild(cell);
+    });
+
+    clipEl.appendChild(railEl);
+    clipEl.appendChild(surfaceEl);
+    rowEl.appendChild(clipEl);
+
+    let xVal = 0;
+    let spreadVal = 0;
+    let landedVal = 0;
+    let phase = "idle";
+    let isOpen = false;
+    let raf = 0;
+    let grip = null;
+
+    const getW = () => rowEl.offsetWidth || 360;
+    const commitPoint = () => Math.max(COMMIT_AT * getW(), D + A / 2);
+    const canCommit = () => n > 0 && commitPoint() <= getW();
+
+    const mapRaw = raw => {
+      const W = getW();
+      if (raw < 0) return rubber(raw, W, RESISTANCE);
+      if (raw <= D) return raw;
+      if (!canCommit()) return D + rubber(raw - D, W, RESISTANCE);
+      const C = commitPoint();
+      const knee = D + (C - D) / RESISTANCE;
+      return raw <= knee ? D + RESISTANCE * (raw - D) : C + rubber(raw - knee, W, RESISTANCE);
+    };
+
+    const invMapped = ex => {
+      const W = getW();
+      if (ex < 0) return unrubber(ex, W, RESISTANCE);
+      if (ex <= D) return ex;
+      if (!canCommit()) return D + unrubber(ex - D, W, RESISTANCE);
+      const C = commitPoint();
+      const knee = D + (C - D) / RESISTANCE;
+      return ex <= C ? D + (ex - D) / RESISTANCE : knee + unrubber(ex - C, W, RESISTANCE);
+    };
+
+    function paint() {
+      const W = getW();
+      const exposed = S * xVal;
+      surfaceEl.style.transform = `translateX(${xVal.toFixed(2)}px)`;
+      railEl.style.transform = `translateX(${(-S * Math.max(0, D - exposed)).toFixed(2)}px)`;
+      const shift = spreadVal * Math.max(0, exposed - A);
+      if (blockEl) blockEl.style.transform = `translateX(${(S * shift).toFixed(2)}px)`;
+      if (commitBtn) commitBtn.style.transform = `translateX(${(-S * landedVal * (shift - (W - A) / 2)).toFixed(2)}px)`;
+    }
+
+    function animateValue(getCur, setCur, target, durMs, bounce, initVel, onDone) {
+      if (raf) cancelAnimationFrame(raf);
+      if (reduceMotion || durMs <= 0) {
+        setCur(target);
+        paint();
+        onDone?.();
+        return;
+      }
+      const k = Math.pow((Math.PI * 2) / (durMs / 1000), 2);
+      const c = 2 * Math.sqrt(k) * (1 - bounce);
+      let pos = getCur();
+      let vel = initVel || 0;
+      let last = performance.now();
+
+      function step(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+        last = now;
+        const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
+        const h = dt / steps;
+        for (let i = 0; i < steps; i++) {
+          const acc = -k * (pos - target) - c * vel;
+          vel += acc * h;
+          pos += vel * h;
+        }
+        setCur(pos);
+        paint();
+        if (Math.abs(pos - target) < 0.4 && Math.abs(vel) < 4) {
+          setCur(target);
+          paint();
+          raf = 0;
+          onDone?.();
+        } else {
+          raf = requestAnimationFrame(step);
+        }
+      }
+      raf = requestAnimationFrame(step);
+    }
+
+    function settle(targetEx, v = 0) {
+      const flick = Math.abs(v) >= FLICK;
+      const dur = flick ? 400 : 300;
+      const bounce = flick ? SNAP_BOUNCE : 0;
+      animateValue(() => xVal, vNew => { xVal = vNew; }, S * targetEx, dur, bounce, S * clamp(v, -VMAX, VMAX));
+    }
+
+    function commitAction(act, v = 0) {
+      if (phase !== "idle") return;
+      phase = "committing";
+      rowEl.setAttribute("data-phase", "committing");
+      if (act === primary) {
+        spreadVal = 1;
+        landedVal = 1;
+      }
+      const W = getW();
+      animateValue(() => xVal, vNew => { xVal = vNew; }, S * W, 240, 0, S * v, () => {
+        phase = "collapsing";
+        rowEl.setAttribute("data-phase", "collapsing");
+        window.setTimeout(() => {
+          rowEl.remove();
+          syncHeight();
+          if (emitCommit) {
+            sendToStreamlit("streamlit:setComponentValue", {
+              value: { action: act.id, row_id: rowData.row_id, ts: Date.now() },
+              dataType: "json"
+            });
+          }
+        }, COLLAPSE_MS);
+      });
+    }
+
+    function handleAction(act) {
+      if (phase !== "idle") return;
+      if (act === primary || act.dismiss) {
+        commitAction(act, 0);
+      } else {
+        isOpen = false;
+        settle(0, 0);
+      }
+    }
+
+    surfaceEl.addEventListener("pointerdown", e => {
+      if (phase !== "idle" || e.button !== 0) return;
+      if (raf) cancelAnimationFrame(raf);
+      grip = { id: e.pointerId, x0: e.clientX, y0: e.clientY, grab: null, moved: false, hist: [] };
+      surfaceEl.setPointerCapture?.(e.pointerId);
+    });
+
+    surfaceEl.addEventListener("pointermove", e => {
+      if (!grip || grip.id !== e.pointerId) return;
+      if (grip.grab === null) {
+        const dx = e.clientX - grip.x0;
+        const dy = e.clientY - grip.y0;
+        if (Math.abs(dx) < HYST || Math.abs(dx) < Math.abs(dy)) return;
+        grip.grab = S * (grip.x0 + Math.sign(dx) * HYST) - invMapped(S * xVal);
+        grip.moved = true;
+        rowEl.setAttribute("data-dragging", "");
+      }
+      const ex = mapRaw(S * e.clientX - grip.grab);
+      xVal = S * ex;
+      grip.hist.push([performance.now(), ex]);
+      if (grip.hist.length > 4) grip.hist.shift();
+      spreadVal = canCommit() && ex >= commitPoint() ? 1 : 0;
+      paint();
+    });
+
+    const endGrip = e => {
+      if (!grip || grip.id !== e.pointerId) return;
+      const g = grip;
+      grip = null;
+      rowEl.removeAttribute("data-dragging");
+      try { surfaceEl.releasePointerCapture?.(e.pointerId); } catch {}
+      const ex = S * xVal;
+      const v = velocityOf(g.hist);
+      if (!g.moved) {
+        if (isOpen) {
+          isOpen = false;
+          rowEl.removeAttribute("data-open");
+          settle(0, 0);
+        }
+        return;
+      }
+      if (primary && canCommit() && ex >= commitPoint()) {
+        commitAction(primary, v);
+        return;
+      }
+      const target = Math.abs(v) >= FLICK ? (v > 0 ? D : 0) : ex + project(v) > D / 2 ? D : 0;
+      spreadVal = 0;
+      isOpen = target === D;
+      if (isOpen) rowEl.setAttribute("data-open", "");
+      else rowEl.removeAttribute("data-open");
+      settle(target, v);
+    };
+    surfaceEl.addEventListener("pointerup", endGrip);
+    surfaceEl.addEventListener("pointercancel", endGrip);
+
+    paint();
+    return rowEl;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  function renderTable(args) {
+    const columns = args.columns || [];
+    const rows = args.rows || [];
+    const actionLabel = args.action_label || "Delete";
+    const actionColor = args.action_color || "#e5484d";
+    const emitCommit = !!args.emit_commit;
+    const isHide = actionLabel.toLowerCase() !== "delete";
+
+    root.innerHTML = "";
+    if (rows.length === 0) {
+      root.innerHTML = `<div class="sr-empty">No rows to display.</div>`;
+      syncHeight();
+      return;
+    }
+
+    const gridTemplate = columns.map(c => c.width || "1fr").join(" ");
+    const header = document.createElement("div");
+    header.className = "sr-header";
+    header.style.gridTemplateColumns = gridTemplate;
+    columns.forEach(col => {
+      const span = document.createElement("span");
+      span.textContent = col.label;
+      header.appendChild(span);
+    });
+    root.appendChild(header);
+
+    const actions = [
+      {
+        id: isHide ? "dismiss" : "delete",
+        label: actionLabel,
+        color: actionColor,
+        iconSvg: isHide ? HIDE_SVG : TRASH_SVG,
+        dismiss: true
+      }
+    ];
+
+    const rowEls = rows.map(rowData => {
+      const el = makeSwipeRow(rowData, columns, gridTemplate, actions, emitCommit);
+      root.appendChild(el);
+      return el;
+    });
+    syncHeight();
+    mountGlassSurfaceCanvas(rowEls);
+  }
+
+  let lastSig = "";
+  window.addEventListener("message", event => {
+    if (event.data?.type !== "streamlit:render") return;
+    const args = event.data.args || {};
+    const sig = JSON.stringify(args);
+    if (sig !== lastSig) {
+      lastSig = sig;
+      renderTable(args);
+    } else {
+      syncHeight();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncHeight).observe(root);
+  }
+  sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+  syncHeight();
+})();
+</script>
+</body>
+</html>

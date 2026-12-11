@@ -1,0 +1,19 @@
+# Python & virtual environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Runtime & intermediate artifacts
+app/scan_history.csv
+models/candidates/
+
+# Raw archives
+archive (4).zip
+annnimate-starter-pack.zip
+
+# OS files
+.DS_Store
+Thumbs.db
