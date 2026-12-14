@@ -27,7 +27,7 @@ class TestFeatureExtraction(unittest.TestCase):
 
     def test_feature_order_lengths(self) -> None:
         self.assertEqual(len(FEATURE_ORDER), 9)
-        self.assertEqual(len(EXTENDED_FEATURE_ORDER), 15)
+        self.assertEqual(len(EXTENDED_FEATURE_ORDER), 16)
 
     def test_url_without_scheme_and_whitespace(self) -> None:
         normalized = validate_and_normalize_url("  Example.COM/login?user=a&b=2  ")
@@ -79,9 +79,15 @@ class TestFeatureExtraction(unittest.TestCase):
         self.assertGreaterEqual(ext["suspicious_keyword_count"], 2)
         self.assertEqual(ext["digit_count"], 5)
         self.assertEqual(ext["has_double_slash_in_path"], 1)
+        self.assertGreater(ext["path_length"], 0)
+
+        # Standard single-label subdomains (www., web.) should be treated symmetrically
+        self.assertEqual(extract_extended_features("https://www.whatsapp.com/")["nb_subdomains"], 1)
+        self.assertEqual(extract_extended_features("https://web.whatsapp.com/")["nb_subdomains"], 1)
+        self.assertEqual(extract_extended_features("https://web.whatsapp.com/")["path_length"], 0)
 
         vec = features_to_vector(ext, EXTENDED_FEATURE_ORDER)
-        self.assertEqual(len(vec), 15)
+        self.assertEqual(len(vec), 16)
         self.assertEqual(vec[:9], features_to_vector(ext, FEATURE_ORDER))
 
     def test_reproduces_cleaned_csv_values(self) -> None:

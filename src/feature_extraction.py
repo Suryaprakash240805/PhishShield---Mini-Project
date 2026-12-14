@@ -20,7 +20,7 @@ from src.config import BASE_FEATURE_COLUMNS
 # Fixed feature order for the 9 baseline dataset features
 FEATURE_ORDER: list[str] = list(BASE_FEATURE_COLUMNS)
 
-# Fixed order for the 6 offline extended lexical features (15 total when combined)
+# Fixed order for the 7 offline extended lexical features (16 total when combined)
 EXTENDED_EXTRA_FEATURES: list[str] = [
     "has_https",
     "nb_subdomains",
@@ -28,6 +28,7 @@ EXTENDED_EXTRA_FEATURES: list[str] = [
     "is_shortener",
     "digit_count",
     "has_double_slash_in_path",
+    "path_length",
 ]
 EXTENDED_FEATURE_ORDER: list[str] = FEATURE_ORDER + EXTENDED_EXTRA_FEATURES
 
@@ -161,7 +162,7 @@ def extract_features(url: str) -> dict[str, int]:
 
 
 def extract_extended_features(url: str) -> dict[str, int]:
-    """Extract the 9 baseline features plus 6 offline extended lexical features."""
+    """Extract the 9 baseline features plus 7 offline extended lexical features."""
     normalized = validate_and_normalize_url(url)
     base_features = extract_features(normalized)
 
@@ -169,9 +170,12 @@ def extract_extended_features(url: str) -> dict[str, int]:
     lower_url = normalized.lower()
     ext = _OFFLINE_TLD_EXTRACTOR(normalized)
 
-    subdomain_parts = [p for p in ext.subdomain.split(".") if p and p.lower() != "www"]
+    # Count all subdomain labels uniformly so 'web.' or 'mail.' is not penalized against 'www.'
+    subdomain_parts = [p for p in ext.subdomain.split(".") if p]
     registered_domain = f"{ext.domain}.{ext.suffix}".lower() if ext.suffix else ext.domain.lower()
     after_scheme = normalized.split("://", 1)[1] if "://" in normalized else normalized
+    path_text = parsed.path.lstrip("/")
+    path_and_query_len = len(path_text) + (len(parsed.query) + 1 if parsed.query else 0)
 
     extra = {
         "has_https": 1 if parsed.scheme.lower() == "https" else 0,
@@ -180,6 +184,7 @@ def extract_extended_features(url: str) -> dict[str, int]:
         "is_shortener": 1 if registered_domain in URL_SHORTENER_DOMAINS else 0,
         "digit_count": sum(ch.isdigit() for ch in normalized),
         "has_double_slash_in_path": 1 if "//" in after_scheme else 0,
+        "path_length": path_and_query_len,
     }
 
     return {**base_features, **extra}
