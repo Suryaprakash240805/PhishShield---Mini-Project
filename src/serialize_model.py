@@ -23,8 +23,8 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.config import LABEL_MAPPING, MODELS_DIR, TEST_DATASET_PATH, URL_COLUMN, ensure_directories
 from src.feature_extraction import EXTENDED_FEATURE_ORDER, FEATURE_ORDER, extract_features_dataframe
 
-CHOSEN_FEATURE_SET = "extended_15"
-CHOSEN_MODEL_NAME = "Random Forest"
+CHOSEN_FEATURE_SET = f"extended_{len(EXTENDED_FEATURE_ORDER)}"
+CHOSEN_MODEL_NAME = "XGBoost"
 CHOSEN_THRESHOLD = 0.40
 
 

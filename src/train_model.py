@@ -190,7 +190,7 @@ def main() -> None:
     y_train = train_df["target"]
 
     print(f"Loaded training split: {len(train_df)} rows (never touching test.csv)")
-    print("Extracting baseline (9) and extended (15) features via src/feature_extraction.py...")
+    print(f"Extracting baseline ({len(FEATURE_ORDER)}) and extended ({len(EXTENDED_FEATURE_ORDER)}) features via src/feature_extraction.py...")
     X_train_base = extract_features_dataframe(train_df[URL_COLUMN], extended=False)
     X_train_ext = extract_features_dataframe(train_df[URL_COLUMN], extended=True)
 

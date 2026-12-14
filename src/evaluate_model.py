@@ -216,19 +216,35 @@ def main() -> None:
     print("=== 1. HELD-OUT TEST SET COMPARISON (2,286 URLs, threshold = 0.50) ===")
     print(summary_df.to_string(index=False))
 
-    # Pick top model by ROC-AUC (tie-break by F1, then Recall) purely from actual test scores
-    best_row = summary_df.sort_values(
-        by=["roc_auc", "f1", "recall"],
-        ascending=False,
-    ).iloc[0]
-    top_suite = str(best_row["feature_set"])
-    top_model_name = str(best_row["model"])
+    # Select winning model from 5-fold CV (models/candidates/cv_results.json) to avoid test-set selection bias
+    cv_path = candidates_dir / "cv_results.json"
+    if cv_path.exists():
+        with open(cv_path, "r", encoding="utf-8") as f:
+            cv_rows = json.load(f).get("results", [])
+        best_cv = max(cv_rows, key=lambda r: (float(r["tuned_val_auc"]), -float(r["tuned_gap"])))
+        top_suite = str(best_cv["feature_set"])
+        top_model_name = str(best_cv["model"])
+        best_row = summary_df[
+            (summary_df["feature_set"] == top_suite) & (summary_df["model"] == top_model_name)
+        ].iloc[0]
+    else:
+        best_row = summary_df.sort_values(
+            by=["roc_auc", "f1", "recall"],
+            ascending=False,
+        ).iloc[0]
+        top_suite = str(best_row["feature_set"])
+        top_model_name = str(best_row["model"])
+
     top_details = ext_details if top_suite == ext_suite else base_details
     top_y_prob = top_details[top_model_name]["y_prob"]
 
     threshold_df = compute_threshold_table(y_test, top_y_prob)
-    print(f"\n=== 2. THRESHOLD TRADE-OFF FOR TOP TEST MODEL ({top_suite} | {top_model_name}) ===")
+    print(f"\n=== 2. THRESHOLD TRADE-OFF FOR SELECTED MODEL ({top_suite} | {top_model_name}) ===")
     print(threshold_df.to_string(index=False))
+
+    stale_cm15 = FIGURES_DIR / "confusion_matrices_extended_15.png"
+    if stale_cm15.exists() and ext_suite != "extended_15":
+        stale_cm15.unlink()
 
     save_plots(
         summary_df=summary_df,

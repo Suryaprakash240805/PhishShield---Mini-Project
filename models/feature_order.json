@@ -1,5 +1,5 @@
 {
-  "feature_set": "extended_15",
+  "feature_set": "extended_16",
   "feature_order": [
     "length_url",
     "length_hostname",
@@ -15,7 +15,8 @@
     "suspicious_keyword_count",
     "is_shortener",
     "digit_count",
-    "has_double_slash_in_path"
+    "has_double_slash_in_path",
+    "path_length"
   ],
   "baseline_feature_order": [
     "length_url",
@@ -28,8 +29,8 @@
     "nb_and",
     "nb_or"
   ],
-  "num_features": 15,
-  "model_name": "Random Forest",
+  "num_features": 16,
+  "model_name": "XGBoost",
   "decision_threshold": 0.4,
   "label_mapping": {
     "legitimate": 0,
