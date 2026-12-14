@@ -2,7 +2,7 @@
 
 **An Intelligent Machine Learning-Based Phishing Website Detection and Risk Assessment System** (B.Tech CSE — AI & ML Mini-Project).
 
-PhishShield analyzes URL text **strictly offline** using lexical features, a tuned Random Forest classifier, 0–100 risk scoring, and SHAP (`TreeExplainer`) explainability inside a custom WebGL-enhanced Streamlit web application.
+PhishShield analyzes URL text **strictly offline** using lexical features, a tuned XGBoost classifier, 0–100 risk scoring, and SHAP (`TreeExplainer`) explainability inside a custom WebGL-enhanced Streamlit web application.
 
 > **Important Safety Notice:** PhishShield is a detection aid based solely on lexical URL patterns. A `"Legitimate"` prediction or Low risk score is **never** a guarantee that a website is safe.
 
@@ -11,8 +11,8 @@ PhishShield analyzes URL text **strictly offline** using lexical features, a tun
 ## Key Features
 
 - **Offline Lexical Feature Extraction (`src/feature_extraction.py`):** Single source of truth used identically across training, evaluation, unit tests, and live Streamlit predictions—zero network calls, zero DNS/WHOIS queries, and zero URL fetching.
-- **15 Extended Lexical Features:** Combines the 9 baseline dataset features (`length_url`, `length_hostname`, `ip`, `nb_dots`, `nb_hyphens`, `nb_at`, `nb_qm`, `nb_and`, `nb_or`) with 6 offline lexical features (`has_https`, `nb_subdomains` via offline `tldextract`, `suspicious_keyword_count`, `is_shortener`, `digit_count`, `has_double_slash_in_path`).
-- **Tuned Random Forest Classifier (`extended_15`, threshold `0.40`):** Selected empirically from 5-fold stratified cross-validation and held-out test comparison across Logistic Regression, Decision Tree, Random Forest, and XGBoost on both 9-feature and 15-feature suites.
+- **16 Extended Lexical Features:** Combines the 9 baseline dataset features (`length_url`, `length_hostname`, `ip`, `nb_dots`, `nb_hyphens`, `nb_at`, `nb_qm`, `nb_and`, `nb_or`) with 7 offline lexical features (`has_https`, `nb_subdomains` via offline `tldextract`, `suspicious_keyword_count`, `is_shortener`, `digit_count`, `has_double_slash_in_path`, `path_length`).
+- **Tuned XGBoost Classifier (`extended_16`, threshold `0.40`):** Selected empirically from 5-fold stratified cross-validation (`tuned_val_auc = 0.9231`, lowest overfitting gap among top tree models) and held-out test comparison across Logistic Regression, Decision Tree, Random Forest, and XGBoost on both 9-feature and 16-feature suites.
 - **Explainable AI (`src/explainability.py`):** Uses `shap.TreeExplainer` for global importance plots and per-URL plain-English risk attribution.
 - **Interactive Streamlit Web App (`app/streamlit_app.py`):** Includes a WebGL opening splash (`WarpText` -> `ShinyText` + `SpecularButton`), `FlowingMenu` module selector, **Dashboard**, **URL Scanner** (with `Text Morph` input), **Model Performance** (with 3D `DepthCarousel` charts), **Model Explainability**, and **Scan History** (`GlassSurface` + `SwipeRow` tables) over a `Velaris` WebGL shader backdrop.
 
@@ -20,14 +20,14 @@ PhishShield analyzes URL text **strictly offline** using lexical features, a tun
 
 ## Held-Out Test Results (`2,286` Unseen URLs)
 
-### Selected Final Model: Random Forest (`extended_15`, `n_estimators=200`, `max_depth=14`, `min_samples_leaf=1`)
+### Selected Final Model: XGBoost (`extended_16`, `n_estimators=150`, `max_depth=6`, `learning_rate=0.1`, `subsample=0.9`, `colsample_bytree=0.9`)
 
 | Operating Threshold | Accuracy | Precision | Phishing Recall | F1-Score | ROC-AUC | TN | FP | FN | TP |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`0.40` (Selected)** | **0.8298** | **0.7964** | **0.8863** | **0.8389** | **0.9242** | 884 | 259 | 130 | 1013 |
-| `0.50` (Default) | 0.8325 | 0.8473 | 0.8110 | 0.8288 | 0.9242 | 976 | 167 | 216 | 927 |
+| **`0.40` (Selected)** | **0.8443** | **0.8443** | **0.8443** | **0.8443** | **0.9257** | 965 | 178 | 178 | 965 |
+| `0.50` (Default) | 0.8491 | 0.8786 | 0.8101 | 0.8430 | 0.9257 | 1015 | 128 | 217 | 926 |
 
-Operating at threshold `0.40` raises phishing recall from `0.8110` to `0.8863` and reduces false negatives (missed phishing URLs) from `216` to `130`.
+Operating at threshold `0.40` raises phishing recall from `0.8101` to `0.8443` and reduces false negatives (missed phishing URLs) from `217` to `178`, while keeping balanced precision (`0.8443`).
 
 ---
 

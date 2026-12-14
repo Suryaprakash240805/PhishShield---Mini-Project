@@ -1467,7 +1467,7 @@ def page_url_scanner(model: Any, metadata: dict[str, Any], explainer: Any) -> No
                     unsafe_allow_html=True,
                 )
 
-            with st.expander("View non-triggered checks & all 15 feature values"):
+            with st.expander(f"View non-triggered checks & all {len(pred['features'])} feature values"):
                 for item in clear:
                     st.markdown(f"- {item} (clear)")
                 feat_rows = [
@@ -2089,10 +2089,15 @@ def page_model_performance(metrics: dict[str, Any]) -> None:
         emit_commit=False,
     )
 
-    st.subheader("Selected Operating Point vs. Default Threshold (Extended Random Forest)")
+    selected_meta = metrics.get("selected_model", {})
+    selected_model_name = str(selected_meta.get("model_name", "XGBoost"))
+    selected_suite = str(selected_meta.get("feature_set", "extended_16"))
+    ext_count = int(selected_suite.split("_")[-1]) if "_" in selected_suite else 16
+
+    st.subheader(f"Selected Operating Point vs. Default Threshold (Extended {selected_model_name})")
     c1, c2 = st.columns(2)
     with c1:
-        st.markdown("**Chosen Operating Threshold (`0.40`)**")
+        st.markdown(f"**Chosen Operating Threshold (`{selected_meta.get('decision_threshold', 0.40):.2f}`)**")
         st.json(metrics["selected_threshold_metrics"])
     with c2:
         st.markdown("**Default Threshold (`0.50`)**")
@@ -2100,11 +2105,11 @@ def page_model_performance(metrics: dict[str, Any]) -> None:
 
     st.subheader("Evaluation Charts")
     fig_map = [
-        ("Model Comparison Metrics (Baseline 9 vs Extended 15)", FIGURES_DIR / "model_comparison_metrics.png"),
+        (f"Model Comparison Metrics (Baseline 9 vs Extended {ext_count})", FIGURES_DIR / "model_comparison_metrics.png"),
         ("ROC Curves Comparison", FIGURES_DIR / "roc_curves_comparison.png"),
-        ("Confusion Matrices (Extended 15 Features)", FIGURES_DIR / "confusion_matrices_extended_15.png"),
+        (f"Confusion Matrices (Extended {ext_count} Features)", FIGURES_DIR / f"confusion_matrices_{selected_suite}.png"),
         ("Confusion Matrices (Baseline 9 Features)", FIGURES_DIR / "confusion_matrices_baseline_9.png"),
-        ("Threshold Trade-off Curve (Extended Random Forest)", FIGURES_DIR / "threshold_tradeoff.png"),
+        (f"Threshold Trade-off Curve (Extended {selected_model_name})", FIGURES_DIR / "threshold_tradeoff.png"),
     ]
     carousel_items = []
     for title, path in fig_map:
