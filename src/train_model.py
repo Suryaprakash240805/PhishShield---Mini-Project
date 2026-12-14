@@ -63,9 +63,11 @@ def get_model_specs() -> dict[str, dict[str, object]]:
                 n_jobs=-1,
             ),
             "param_grid": {
-                "classifier__n_estimators": [100, 200],
-                "classifier__max_depth": [3, 5],
+                "classifier__n_estimators": [150, 250],
+                "classifier__max_depth": [4, 6],
                 "classifier__learning_rate": [0.05, 0.1],
+                "classifier__subsample": [0.9],
+                "classifier__colsample_bytree": [0.9],
             },
         },
     }
@@ -192,8 +194,11 @@ def main() -> None:
     X_train_base = extract_features_dataframe(train_df[URL_COLUMN], extended=False)
     X_train_ext = extract_features_dataframe(train_df[URL_COLUMN], extended=True)
 
-    base_models, base_records = train_and_tune_suite(X_train_base, y_train, "baseline_9")
-    ext_models, ext_records = train_and_tune_suite(X_train_ext, y_train, "extended_15")
+    base_suite = f"baseline_{len(FEATURE_ORDER)}"
+    ext_suite = f"extended_{len(EXTENDED_FEATURE_ORDER)}"
+
+    base_models, base_records = train_and_tune_suite(X_train_base, y_train, base_suite)
+    ext_models, ext_records = train_and_tune_suite(X_train_ext, y_train, ext_suite)
 
     all_records = base_records + ext_records
     summary_df = pd.DataFrame(all_records)
@@ -216,8 +221,8 @@ def main() -> None:
         json.dump(
             {
                 "feature_sets": {
-                    "baseline_9": FEATURE_ORDER,
-                    "extended_15": EXTENDED_FEATURE_ORDER,
+                    base_suite: FEATURE_ORDER,
+                    ext_suite: EXTENDED_FEATURE_ORDER,
                 },
                 "results": all_records,
             },

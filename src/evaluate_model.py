@@ -28,7 +28,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.config import FIGURES_DIR, MODELS_DIR, TEST_DATASET_PATH, URL_COLUMN, ensure_directories
-from src.feature_extraction import extract_features_dataframe
+from src.feature_extraction import EXTENDED_FEATURE_ORDER, FEATURE_ORDER, extract_features_dataframe
 
 
 def evaluate_suite(
@@ -105,7 +105,12 @@ def save_plots(
     """Save comparison bar charts, ROC curves, confusion matrices, and threshold curves."""
     sns.set_theme(style="whitegrid", font_scale=1.15)
 
-    # 1. Grouped metric comparison chart (baseline_9 vs extended_15)
+    # 1. Grouped metric comparison chart (baseline vs extended)
+    base_n = len(FEATURE_ORDER)
+    ext_n = len(EXTENDED_FEATURE_ORDER)
+    base_suite = f"baseline_{base_n}"
+    ext_suite = f"extended_{ext_n}"
+
     melted = summary_df.melt(
         id_vars=["feature_set", "model"],
         value_vars=["accuracy", "precision", "recall", "f1", "roc_auc"],
@@ -126,7 +131,7 @@ def save_plots(
     g.set(ylim=(0.5, 1.0))
     for ax in g.axes.flat:
         ax.tick_params(axis="x", rotation=15)
-    g.fig.suptitle("Held-Out Test Performance: Baseline (9) vs Extended (15)", y=1.03)
+    g.fig.suptitle(f"Held-Out Test Performance: Baseline ({base_n}) vs Extended ({ext_n})", y=1.03)
     g.savefig(FIGURES_DIR / "model_comparison_metrics.png", dpi=220, bbox_inches="tight")
     plt.close(g.fig)
 
@@ -134,7 +139,7 @@ def save_plots(
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
     for ax, (title, details) in zip(
         axes,
-        [("Baseline (9 features)", base_details), ("Extended (15 features)", ext_details)],
+        [(f"Baseline ({base_n} features)", base_details), (f"Extended ({ext_n} features)", ext_details)],
     ):
         for model_name, d in details.items():
             ax.plot(d["fpr"], d["tpr"], lw=2, label=f"{model_name} (AUC={d['roc_auc']:.4f})")
@@ -148,7 +153,7 @@ def save_plots(
     plt.close(fig)
 
     # 3. Confusion matrices (one 2x2 grid per feature set)
-    for suite_name, details in [("baseline_9", base_details), ("extended_15", ext_details)]:
+    for suite_name, details in [(base_suite, base_details), (ext_suite, ext_details)]:
         fig, axes = plt.subplots(2, 2, figsize=(10, 8))
         for ax, (model_name, d) in zip(axes.flat, details.items()):
             disp = ConfusionMatrixDisplay(
@@ -199,8 +204,11 @@ def main() -> None:
     base_models = joblib.load(base_path)
     ext_models = joblib.load(ext_path)
 
-    base_records, base_details = evaluate_suite(base_models, X_test_base, y_test, "baseline_9")
-    ext_records, ext_details = evaluate_suite(ext_models, X_test_ext, y_test, "extended_15")
+    base_suite = f"baseline_{len(FEATURE_ORDER)}"
+    ext_suite = f"extended_{len(EXTENDED_FEATURE_ORDER)}"
+
+    base_records, base_details = evaluate_suite(base_models, X_test_base, y_test, base_suite)
+    ext_records, ext_details = evaluate_suite(ext_models, X_test_ext, y_test, ext_suite)
 
     all_records = base_records + ext_records
     summary_df = pd.DataFrame(all_records)
@@ -215,7 +223,7 @@ def main() -> None:
     ).iloc[0]
     top_suite = str(best_row["feature_set"])
     top_model_name = str(best_row["model"])
-    top_details = ext_details if top_suite == "extended_15" else base_details
+    top_details = ext_details if top_suite == ext_suite else base_details
     top_y_prob = top_details[top_model_name]["y_prob"]
 
     threshold_df = compute_threshold_table(y_test, top_y_prob)

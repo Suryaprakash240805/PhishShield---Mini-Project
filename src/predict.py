@@ -74,10 +74,10 @@ def predict_url(
 
     normalized_url = validate_and_normalize_url(raw_url)
     feature_order: list[str] = metadata["feature_order"]
-    feature_set: str = metadata.get("feature_set", "extended_15")
+    feature_set: str = metadata.get("feature_set", "extended_16")
     threshold: float = float(metadata.get("decision_threshold", 0.40))
 
-    if feature_set == "extended_15":
+    if feature_set.startswith("extended"):
         feature_dict = extract_extended_features(normalized_url)
     else:
         feature_dict = extract_features(normalized_url)

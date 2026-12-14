@@ -19,8 +19,15 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.config import FIGURES_DIR, RANDOM_STATE, TEST_DATASET_PATH, URL_COLUMN, ensure_directories
-from src.feature_extraction import extract_features_dataframe
+from src.config import (
+    FIGURES_DIR,
+    RANDOM_STATE,
+    TEST_DATASET_PATH,
+    TRAIN_DATASET_PATH,
+    URL_COLUMN,
+    ensure_directories,
+)
+from src.feature_extraction import FEATURE_ORDER, extract_features_dataframe
 from src.predict import load_artifacts, predict_url
 
 
@@ -43,6 +50,22 @@ def build_shap_explainer(
             raise ValueError("LinearExplainer requires background_X.")
         bg_transformed = _transform_before_classifier(pipeline, background_X)
         return shap.LinearExplainer(classifier, bg_transformed), "LinearExplainer"
+
+    if classifier.__class__.__name__.startswith("XGB"):
+        if background_X is None and TRAIN_DATASET_PATH.exists():
+            train_df = pd.read_csv(TRAIN_DATASET_PATH)
+            sample_df = train_df.sample(n=min(100, len(train_df)), random_state=RANDOM_STATE)
+            n_feats = getattr(classifier, "n_features_in_", len(FEATURE_ORDER))
+            background_X = extract_features_dataframe(
+                sample_df[URL_COLUMN],
+                extended=(n_feats > len(FEATURE_ORDER)),
+            )
+        if background_X is not None:
+            bg_transformed = _transform_before_classifier(pipeline, background_X)
+            return (
+                shap.TreeExplainer(classifier, data=bg_transformed, model_output="probability"),
+                "TreeExplainer",
+            )
 
     return shap.TreeExplainer(classifier), "TreeExplainer"
 
@@ -105,6 +128,7 @@ def format_feature_reason(feature_name: str, feature_val: int, shap_val: float) 
         "nb_subdomains": f"Subdomain depth ({feature_val} subdomain label(s))",
         "suspicious_keyword_count": f"Detected {feature_val} suspicious keyword(s) in the URL",
         "digit_count": f"Contains {feature_val} numeric digit(s)",
+        "path_length": f"Path and query length of {feature_val} characters",
     }
 
     phrase = descriptions.get(feature_name, f"{feature_name}={feature_val}")
@@ -168,7 +192,7 @@ def generate_global_shap_plots(sample_size: int = 300) -> pd.DataFrame:
     sample_df = test_df.sample(n=min(sample_size, len(test_df)), random_state=RANDOM_STATE)
     X_sample = extract_features_dataframe(
         sample_df[URL_COLUMN],
-        extended=(metadata.get("feature_set") == "extended_15"),
+        extended=metadata.get("feature_set", "").startswith("extended"),
     )[feature_order]
     X_transformed = _transform_before_classifier(model, X_sample)
 
