@@ -57,7 +57,7 @@
         "C": 10.0,
         "class_weight": null
       },
-      "seconds": 6.66
+      "seconds": 7.4
     },
     {
       "feature_set": "baseline_9",
@@ -77,7 +77,7 @@
         "max_depth": null,
         "min_samples_leaf": 15
       },
-      "seconds": 0.79
+      "seconds": 0.73
     },
     {
       "feature_set": "baseline_9",
@@ -98,7 +98,7 @@
         "min_samples_leaf": 1,
         "n_estimators": 200
       },
-      "seconds": 13.17
+      "seconds": 11.71
     },
     {
       "feature_set": "baseline_9",
@@ -119,7 +119,7 @@
         "max_depth": 5,
         "n_estimators": 200
       },
-      "seconds": 4.34
+      "seconds": 4.27
     },
     {
       "feature_set": "extended_15",
@@ -139,7 +139,7 @@
         "C": 10.0,
         "class_weight": null
       },
-      "seconds": 0.99
+      "seconds": 0.96
     },
     {
       "feature_set": "extended_15",
@@ -159,7 +159,7 @@
         "max_depth": null,
         "min_samples_leaf": 15
       },
-      "seconds": 1.12
+      "seconds": 1.18
     },
     {
       "feature_set": "extended_15",
@@ -180,7 +180,7 @@
         "min_samples_leaf": 1,
         "n_estimators": 200
       },
-      "seconds": 12.49
+      "seconds": 16.94
     },
     {
       "feature_set": "extended_15",
@@ -201,7 +201,7 @@
         "max_depth": 5,
         "n_estimators": 200
       },
-      "seconds": 5.37
+      "seconds": 6.44
     }
   ],
   "test_comparison": [
